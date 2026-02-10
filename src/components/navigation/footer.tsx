@@ -10,7 +10,7 @@ export function Footer() {
         <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
           {/* À propos */}
           <div>
-            <h3 className="mb-4 text-lg font-semibold">Cart’All</h3>
+            <h3 className="mb-4 text-lg font-semibold">Cart&apos;All</h3>
             <p className="text-muted-foreground text-sm">
               Suite d’outils métiers modulaires, sobres et utiles, pensée pour
               les petites structures.

@@ -26,7 +26,7 @@ export async function signUpEmail({
   password: string;
   image?: string;
 }) {
-  const { data, error } = await authClient.signUp.email(
+  const result = await authClient.signUp.email(
     {
       name,
       email,
@@ -45,12 +45,8 @@ export async function signUpEmail({
       }
     }
   );
-  if (error) {
-    throw new Error(
-      error.message || "Une erreur est survenue lors de l'inscription"
-    );
-  }
-  return data;
+
+  return result;
 }
 
 export async function signInEmail({
@@ -66,7 +62,7 @@ export async function signInEmail({
     email,
     password,
     rememberMe,
-    callbackURL: `${env.NEXT_PUBLIC_APP_URL}/dashboard`
+    callbackURL: `/dashboard`
   });
 
   return result;
@@ -99,14 +95,32 @@ export async function signOut({ callback }: { callback?: string } = {}) {
 }
 
 export async function requestPasswordReset(email: string) {
-  const { data, error } = await authClient.requestPasswordReset({
+  const result = await authClient.requestPasswordReset({
     email
   });
-  if (error) {
-    throw new Error(
-      error.message ||
-        "Une erreur est survenue lors de la demande de réinitialisation"
-    );
-  }
-  return data;
+
+  return result;
+}
+
+export async function resetPassword({
+  token,
+  newPassword
+}: {
+  token: string;
+  newPassword: string;
+}) {
+  const result = await authClient.resetPassword({
+    newPassword,
+    token
+  });
+
+  return result;
+}
+
+export async function verifyEmail(token: string) {
+  const result = await authClient.verifyEmail({
+    query: { token }
+  });
+
+  return result;
 }

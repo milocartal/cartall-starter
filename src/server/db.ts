@@ -1,10 +1,10 @@
-import { PrismaClient } from "@prisma/client";
-
+import { PrismaClient } from "@/generated/prisma";
+import { PrismaPg } from "@prisma/adapter-pg";
 import { env } from "@/env";
 
 const createPrismaClient = () =>
   new PrismaClient({
-    //log: env.NODE_ENV === "development" ? ["query", "error", "warn"] : ["error"],
+    adapter: new PrismaPg({ connectionString: env.DATABASE_URL }),
     log: ["error"]
   });
 

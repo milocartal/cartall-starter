@@ -1,5 +1,5 @@
 // prisma/seed.ts (ou .mts/.ts)
-import { PrismaClient } from "@prisma/client";
+import { PrismaClient } from "@/generated/prisma";
 import { hash, argon2id } from "argon2";
 import readline from "node:readline/promises";
 import { stdin as input, stdout as output } from "node:process";

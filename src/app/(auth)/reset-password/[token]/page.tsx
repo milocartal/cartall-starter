@@ -30,7 +30,7 @@ export default async function ResetPasswordPage({
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-4">
+    <div className="flex min-h-screen items-center justify-center p-4 w-full">
       <div className="w-full max-w-md">
         <ResetPasswordForm token={token} />
       </div>

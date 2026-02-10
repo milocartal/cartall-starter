@@ -23,7 +23,7 @@ export default async function VerifyEmailPage({
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-4">
+    <div className="flex min-h-screen items-center justify-center p-4 w-full">
       <div className="w-full max-w-md">
         <VerifyEmailContent token={token} />
       </div>

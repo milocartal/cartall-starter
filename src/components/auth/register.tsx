@@ -1,9 +1,8 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Eye, EyeOff, Loader2 } from "lucide-react";
+import { CheckCircle2, Eye, EyeOff, Loader2, Mail } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -16,7 +15,7 @@ import {
   FieldLabel
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { api } from "@/trpc/react";
+import { signUpEmail } from "@/auth-client";
 
 const formSchema = z
   .object({
@@ -59,31 +58,10 @@ const formSchema = z
   });
 
 export function RegisterForm() {
-  const router = useRouter();
   const [isVisible, setIsVisible] = useState(false);
   const [isConfirmVisible, setIsConfirmVisible] = useState(false);
-
-  const registerMutation = api.auth.register.useMutation({
-    onSuccess: (data) => {
-      toast.success(data.message);
-
-      // En développement, afficher le lien de vérification
-      if (data.verificationUrl) {
-        toast.info("Lien de vérification disponible dans la console", {
-          duration: 5000
-        });
-        console.log("🔗 Lien de vérification:", data.verificationUrl);
-      }
-
-      // Rediriger vers la page de login
-      router.push("/login");
-    },
-    onError: (error) => {
-      toast.error(
-        error.message || "Une erreur est survenue lors de l'inscription"
-      );
-    }
-  });
+  const [registrationSuccess, setRegistrationSuccess] = useState(false);
+  const [userEmail, setUserEmail] = useState("");
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -96,14 +74,83 @@ export function RegisterForm() {
   });
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
-    await registerMutation.mutateAsync({
-      name: values.name,
-      email: values.email,
-      password: values.password
-    });
+    try {
+      const result = await signUpEmail({
+        email: values.email,
+        password: values.password,
+        name: values.name
+      });
+
+      if (result.error) {
+        toast.error("Erreur lors de l'inscription", {
+          description:
+            result.error.message ||
+            "Une erreur est survenue lors de la création de votre compte."
+        });
+        return;
+      }
+
+      setUserEmail(values.email);
+      setRegistrationSuccess(true);
+      toast.success("Compte créé avec succès !", {
+        description: "Veuillez vérifier votre email pour activer votre compte."
+      });
+    } catch (error) {
+      console.error("Error during registration:", error);
+      toast.error("Une erreur s'est produite", {
+        description: "Impossible de créer votre compte. Veuillez réessayer."
+      });
+    }
   }
 
-  const isLoading = registerMutation.isPending;
+  const isLoading = form.formState.isSubmitting;
+
+  // Affichage après inscription réussie
+  if (registrationSuccess) {
+    return (
+      <div className="w-full space-y-6">
+        {/* Success Header */}
+        <div className="flex flex-col items-center space-y-4 text-center">
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-green-500 text-white shadow-lg">
+            <CheckCircle2 className="h-8 w-8" />
+          </div>
+          <h1 className="text-3xl font-bold tracking-tight text-green-600">
+            Compte créé avec succès !
+          </h1>
+          <p className="text-muted-foreground max-w-sm text-center">
+            Un email de vérification a été envoyé à{" "}
+            <span className="font-medium text-foreground">{userEmail}</span>
+          </p>
+        </div>
+
+        {/* Instructions */}
+        <div className="bg-card rounded-lg border p-8 shadow-sm">
+          <div className="space-y-4">
+            <div className="flex items-center gap-3 text-primary">
+              <Mail className="h-5 w-5" />
+              <h2 className="font-semibold">Vérifiez votre boîte mail</h2>
+            </div>
+            <ol className="text-muted-foreground space-y-2 text-sm list-decimal list-inside">
+              <li>Ouvrez l&apos;email que nous venons de vous envoyer</li>
+              <li>Cliquez sur le lien de vérification</li>
+              <li>Connectez-vous à votre compte</li>
+            </ol>
+            <p className="text-muted-foreground text-xs">
+              Si vous ne voyez pas l&apos;email, vérifiez vos spams ou
+              indésirables.
+            </p>
+          </div>
+        </div>
+
+        {/* Footer */}
+        <div className="text-muted-foreground text-center text-sm">
+          <Link className="text-primary hover:underline" href="/login">
+            Retour à la connexion
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="w-full space-y-6">

@@ -17,7 +17,7 @@ export default async function RegisterPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-screen flex-col w-full">
       <div className="flex flex-1 items-center justify-center p-4">
         <div className="w-full max-w-md">
           <RegisterForm />

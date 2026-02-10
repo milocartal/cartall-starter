@@ -17,8 +17,8 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "Cartall Starter",
-    template: "%s | Cartall Starter"
+    default: "Cart'All Starter",
+    template: "%s | Cart'All Starter"
   },
   description:
     "Un starter Next.js production-ready avec authentification complète, tRPC, Prisma et plus encore. Commencez votre projet en quelques minutes.",
@@ -38,14 +38,14 @@ export const metadata: Metadata = {
     type: "website",
     locale: "fr_FR",
     url: "https://cartall-starter.vercel.app",
-    title: "Cartall Starter",
+    title: "Cart'All Starter",
     description:
       "Un starter Next.js production-ready avec authentification complète, tRPC, Prisma et plus encore.",
-    siteName: "Cartall Starter"
+    siteName: "Cart'All Starter"
   },
   twitter: {
     card: "summary_large_image",
-    title: "Cartall Starter",
+    title: "Cart'All Starter",
     description:
       "Un starter Next.js production-ready avec authentification complète, tRPC, Prisma et plus encore.",
     creator: "@milocartal"
@@ -74,7 +74,7 @@ export default function RootLayout({
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
         <TRPCReactProvider>
-          <SidebarProvider>{children}</SidebarProvider>
+          <SidebarProvider className="w-full">{children}</SidebarProvider>
         </TRPCReactProvider>
         <Toaster />
       </body>

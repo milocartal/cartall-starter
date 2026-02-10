@@ -1,7 +1,9 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Eye, EyeOff, Loader2, Lock } from "lucide-react";
+import { CheckCircle2, Eye, EyeOff, Loader2, Lock } from "lucide-react";
+import { Link } from "@/components/ui/link";
+
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
@@ -15,7 +17,8 @@ import {
   FieldLabel
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { api } from "@/trpc/react";
+
+import { resetPassword } from "@/auth-client";
 
 const formSchema = z
   .object({
@@ -49,16 +52,7 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
   const router = useRouter();
   const [isVisible, setIsVisible] = useState(false);
   const [isConfirmVisible, setIsConfirmVisible] = useState(false);
-
-  const resetPasswordMutation = api.auth.resetPassword.useMutation({
-    onSuccess: (data) => {
-      toast.success(data.message);
-      router.push("/login");
-    },
-    onError: (error) => {
-      toast.error(error.message || "Une erreur est survenue");
-    }
-  });
+  const [resetSuccess, setResetSuccess] = useState(false);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -69,13 +63,73 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
   });
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
-    await resetPasswordMutation.mutateAsync({
-      token,
-      password: values.password
-    });
+    try {
+      const result = await resetPassword({
+        token,
+        newPassword: values.password
+      });
+
+      if (result.error) {
+        toast.error("Erreur de réinitialisation", {
+          description:
+            result.error.message || "Le lien est invalide ou a expiré."
+        });
+        return;
+      }
+
+      setResetSuccess(true);
+      toast.success("Mot de passe réinitialisé !", {
+        description: "Vous allez être redirigé vers la page de connexion..."
+      });
+
+      setTimeout(() => {
+        router.push("/login");
+      }, 3000);
+    } catch (error) {
+      console.error("Error resetting password:", error);
+      toast.error("Une erreur s'est produite", {
+        description:
+          "Impossible de réinitialiser votre mot de passe. Veuillez réessayer."
+      });
+    }
   }
 
-  const isLoading = resetPasswordMutation.isPending;
+  const isLoading = form.formState.isSubmitting;
+
+  // Affichage après réinitialisation réussie
+  if (resetSuccess) {
+    return (
+      <div className="w-full space-y-6">
+        {/* Success Header */}
+        <div className="flex flex-col items-center space-y-4 text-center">
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-green-500 text-white shadow-lg">
+            <CheckCircle2 className="h-8 w-8" />
+          </div>
+          <h1 className="text-3xl font-bold tracking-tight text-green-600">
+            Mot de passe réinitialisé !
+          </h1>
+          <p className="text-muted-foreground max-w-sm text-center">
+            Votre mot de passe a été modifié avec succès. Vous allez être
+            redirigé vers la page de connexion...
+          </p>
+        </div>
+
+        {/* Success Card */}
+        <div className="bg-card rounded-lg border p-8 shadow-sm">
+          <div className="space-y-4 text-center">
+            <p className="text-muted-foreground text-sm">
+              Vous pouvez maintenant vous connecter avec votre nouveau mot de
+              passe.
+            </p>
+
+            <Link href="/login" size={"lg"} className="w-full">
+              Se connecter maintenant
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="w-full space-y-6">

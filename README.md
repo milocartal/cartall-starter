@@ -1,4 +1,4 @@
-# Cartall Starter
+# Cart'All Starter
 
 Starter **Next.js monolithique** basé sur une architecture inspirée de T3, avec une approche **simple, moderne et production-ready**.
 

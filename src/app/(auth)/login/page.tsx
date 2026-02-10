@@ -18,7 +18,7 @@ export default async function Login() {
   }
   return (
     <HydrateClient>
-      <div className="flex min-h-screen flex-col">
+      <div className="flex min-h-screen flex-col w-full">
         <main className="flex flex-1 items-center justify-center">
           <div className="w-full max-w-md">
             <LoginForm />

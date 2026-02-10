@@ -1,8 +1,9 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2, Mail } from "lucide-react";
+import { CheckCircle2, Loader2, Mail } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import * as z from "zod";
@@ -14,7 +15,7 @@ import {
   FieldLabel
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { api } from "@/trpc/react";
+import { requestPasswordReset } from "@/auth-client";
 
 const formSchema = z.object({
   email: z
@@ -28,22 +29,8 @@ const formSchema = z.object({
 });
 
 export function ForgotPasswordForm() {
-  const forgotPasswordMutation = api.auth.forgotPassword.useMutation({
-    onSuccess: (data) => {
-      toast.success(data.message);
-
-      // En développement, afficher le lien de réinitialisation
-      if (data.resetUrl) {
-        toast.info("Lien de réinitialisation disponible dans la console", {
-          duration: 5000
-        });
-        console.log("🔗 Lien de réinitialisation:", data.resetUrl);
-      }
-    },
-    onError: (error) => {
-      toast.error(error.message || "Une erreur est survenue");
-    }
-  });
+  const [emailSent, setEmailSent] = useState(false);
+  const [sentEmail, setSentEmail] = useState("");
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -53,10 +40,86 @@ export function ForgotPasswordForm() {
   });
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
-    await forgotPasswordMutation.mutateAsync(values);
+    try {
+      const result = await requestPasswordReset(values.email);
+
+      if (result.error) {
+        toast.error("Erreur lors de l'envoi", {
+          description:
+            result.error.message ||
+            "Impossible d'envoyer l'email de réinitialisation."
+        });
+        return;
+      }
+
+      setSentEmail(values.email);
+      setEmailSent(true);
+      toast.success("Email envoyé !", {
+        description:
+          "Vérifiez votre boîte de réception pour réinitialiser votre mot de passe."
+      });
+    } catch (error) {
+      console.error("Error sending password reset email:", error);
+      toast.error("Une erreur s'est produite", {
+        description:
+          "Impossible d'envoyer l'email de réinitialisation. Veuillez réessayer."
+      });
+    }
   }
 
-  const isLoading = forgotPasswordMutation.isPending;
+  const isLoading = form.formState.isSubmitting;
+
+  // Affichage après envoi réussi
+  if (emailSent) {
+    return (
+      <div className="w-full space-y-6">
+        {/* Success Header */}
+        <div className="flex flex-col items-center space-y-4 text-center">
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-green-500 text-white shadow-lg">
+            <CheckCircle2 className="h-8 w-8" />
+          </div>
+          <h1 className="text-3xl font-bold tracking-tight text-green-600">
+            Email envoyé !
+          </h1>
+          <p className="text-muted-foreground max-w-sm text-center">
+            Un email de réinitialisation a été envoyé à{" "}
+            <span className="font-medium text-foreground">{sentEmail}</span>
+          </p>
+        </div>
+
+        {/* Instructions */}
+        <div className="bg-card rounded-lg border p-8 shadow-sm">
+          <div className="space-y-4">
+            <h2 className="font-semibold">Prochaines étapes :</h2>
+            <ol className="text-muted-foreground space-y-2 text-sm list-decimal list-inside">
+              <li>Vérifiez votre boîte de réception</li>
+              <li>Cliquez sur le lien dans l&apos;email</li>
+              <li>Créez un nouveau mot de passe</li>
+            </ol>
+            <p className="text-muted-foreground text-xs">
+              Si vous ne voyez pas l&apos;email, vérifiez vos spams ou{" "}
+              <button
+                className="text-primary hover:underline"
+                onClick={() => {
+                  setEmailSent(false);
+                  form.reset();
+                }}
+              >
+                réessayez
+              </button>
+            </p>
+          </div>
+        </div>
+
+        {/* Footer */}
+        <div className="text-muted-foreground text-center text-sm">
+          <Link className="text-primary hover:underline" href="/login">
+            Retour à la connexion
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="w-full space-y-6">

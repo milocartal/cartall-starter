@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { api } from "@/trpc/react";
+import { verifyEmail } from "@/auth-client";
 
 interface VerifyEmailContentProps {
   token: string;
@@ -17,31 +17,51 @@ export function VerifyEmailContent({ token }: VerifyEmailContentProps) {
   const [status, setStatus] = useState<"loading" | "success" | "error">(
     "loading"
   );
-
-  const verifyEmailMutation = api.auth.verifyEmail.useMutation({
-    onSuccess: (data) => {
-      setStatus("success");
-      toast.success(data.message);
-
-      // Rediriger vers le login après 2 secondes
-      setTimeout(() => {
-        router.push("/login");
-      }, 2000);
-    },
-    onError: (error) => {
-      setStatus("error");
-      toast.error(error.message || "Une erreur est survenue");
-    }
-  });
+  const [errorMessage, setErrorMessage] = useState<string>("");
 
   useEffect(() => {
-    // Vérifier l'email au chargement
-    verifyEmailMutation.mutate({ token });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    token, // Vérifier l'email au chargement
-    verifyEmailMutation.mutate
-  ]);
+    const verifyEmailToken = async () => {
+      try {
+        setStatus("loading");
+        const result = await verifyEmail(token);
+
+        if (result.error) {
+          setStatus("error");
+          setErrorMessage(
+            result.error.message ||
+              "Le lien de vérification est invalide ou a expiré."
+          );
+          toast.error("Échec de la vérification", {
+            description:
+              result.error.message || "Le lien est invalide ou a expiré."
+          });
+          return;
+        }
+
+        setStatus("success");
+        toast.success("Email vérifié avec succès !", {
+          description: "Vous allez être redirigé vers la page de connexion..."
+        });
+
+        setTimeout(() => {
+          router.push("/login");
+        }, 2000);
+      } catch (error) {
+        console.error("Error verifying email:", error);
+        setStatus("error");
+        const message =
+          "Une erreur inattendue s'est produite lors de la vérification.";
+        setErrorMessage(message);
+        toast.error("Erreur de vérification", {
+          description: message
+        });
+      }
+    };
+
+    if (token) {
+      verifyEmailToken();
+    }
+  }, [token, router]);
 
   return (
     <div className="w-full space-y-6">
@@ -85,7 +105,8 @@ export function VerifyEmailContent({ token }: VerifyEmailContentProps) {
               Erreur de vérification
             </h1>
             <p className="text-muted-foreground max-w-sm text-center">
-              Le lien de vérification est invalide ou a expiré.
+              {errorMessage ||
+                "Le lien de vérification est invalide ou a expiré."}
             </p>
           </>
         )}

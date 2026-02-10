@@ -6,12 +6,12 @@ export default async function Home() {
   const session = await getSession();
 
   return (
-    <div className="flex min-h-screen flex-col bg-gradient-to-b from-zinc-50 to-white dark:from-zinc-950 dark:to-black">
+    <div className="flex min-h-screen flex-col bg-linear-to-b from-zinc-50 to-white dark:from-zinc-950 dark:to-black w-full">
       {/* Header */}
       <header className="border-b border-zinc-200 dark:border-zinc-800">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
           <h2 className="text-xl font-bold text-zinc-900 dark:text-zinc-50">
-            Cartall Starter
+            Cart&apos;All Starter
           </h2>
           <nav className="flex gap-4">
             {session ? (
@@ -46,8 +46,8 @@ export default async function Home() {
         <div className="mx-auto max-w-4xl text-center">
           <h1 className="text-5xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50 sm:text-6xl">
             Build faster with{" "}
-            <span className="bg-gradient-to-r from-blue-600 to-cyan-600 bg-clip-text text-transparent dark:from-blue-400 dark:to-cyan-400">
-              Cartall Starter
+            <span className="bg-linear-to-r from-blue-600 to-cyan-600 bg-clip-text text-transparent dark:from-blue-400 dark:to-cyan-400">
+              Cart&apos;All Starter
             </span>
           </h1>
           <p className="mt-6 text-lg leading-8 text-zinc-600 dark:text-zinc-400">
