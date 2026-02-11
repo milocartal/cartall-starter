@@ -26,9 +26,7 @@ model User {
   sessions      Session[]
   accounts      Account[]
 
-  Posts Post[]
-
-  PasswordTokens PasswordToken[]
+  articles Article[]
 
   @@map("user")
 }
@@ -83,57 +81,35 @@ model Verification {
 
 /**
  * -----------------------------
- * Token (utilisateur + auth)
- * ------------------------------
- */
-
-model PasswordToken {
-  id        String       @id @default(cuid())
-  tokenHash String       @unique
-  purpose   TokenPurpose
-  expires   DateTime
-  createdAt DateTime     @default(now())
-  usedAt    DateTime?
-  userId    String
-  User      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([userId])
-  @@index([expires])
-  @@index([purpose])
-}
-
-enum TokenPurpose {
-  RESET
-  INVITE
-}
-
-model VerifyEmailToken {
-  id        String    @id @default(cuid())
-  email     String
-  tokenHash String    @unique
-  expires   DateTime
-  createdAt DateTime  @default(now())
-  usedAt    DateTime?
-
-  @@index([email])
-  @@index([expires])
-}
-
-/**
- * -----------------------------
  * Example
  * ------------------------------
  */
 
-model Post {
-  id        String   @id @default(cuid())
-  title     String
-  content   String?
-  published Boolean  @default(false)
-  authorId  String
-  author    User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+enum Visibility {
+  DRAFT
+  PUBLISHED
+  HIDDEN
+  ARCHIVED
+}
+
+model Article {
+  id          String     @id @default(cuid())
+  title       String
+  slug        String     @unique
+  status      Visibility @default(PUBLISHED)
+  publishedAt DateTime?
+
+  bodyTxt  String?
+  bodyHtml String?
+  bodyJson String?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  @@map("post")
+  author   User   @relation(fields: [authorId], references: [id])
+  authorId String
+
+  @@index([title])
+  @@index([slug])
+  @@map("article")
 }

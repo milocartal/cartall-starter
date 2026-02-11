@@ -6,6 +6,7 @@ interface NavLink {
   href?: string;
   icon: LucideIcon;
   children?: NavLinkChildren[];
+  alwaysInActive?: boolean;
 }
 
 interface NavLinkChildren {
@@ -17,6 +18,10 @@ interface NavLinkChildren {
 
 type ExclusiveNavLink =
   | (NavLink & { href: string; children?: never })
-  | (NavLink & { href?: never; children: NavLinkChildren[] });
+  | (NavLink & {
+      href?: never;
+      children: NavLinkChildren[];
+      alwaysInActive?: never;
+    });
 
 export type { NavLink, NavLinkChildren, ExclusiveNavLink };

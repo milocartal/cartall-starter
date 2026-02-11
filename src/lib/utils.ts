@@ -1,3 +1,4 @@
+import sanitizeHtml from "sanitize-html";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 import { env } from "@/env";
@@ -98,4 +99,78 @@ export function toFallback(name: string | null | undefined) {
     );
     return fallbackWords.join(" ");
   }
+}
+
+/**
+ * Creates an excerpt from the given text by truncating it to a maximum length.
+ *
+ * @param text - The input text to create an excerpt from
+ * @param max - The maximum length of the excerpt (default: 200)
+ * @returns The truncated text with an ellipsis (…) if it exceeds the maximum length,
+ *          or the original cleaned text if it's within the limit. Whitespace is normalized
+ *          and the text is trimmed. The function ensures words are not cut off mid-word.
+ */
+export function makeExcerpt(text: string, max = 200) {
+  const clean = text.replace(/\s+/g, " ").trim();
+  if (clean.length <= max) return clean;
+  return (
+    clean
+      .slice(0, max)
+      .replace(/\s+\S*$/, "")
+      .trim() + "…"
+  );
+}
+
+/**
+ * Sanitizes HTML content by allowing only specific tags and attributes.
+ *
+ * @param contentHtml - The HTML string to be sanitized
+ * @returns The sanitized HTML string with only allowed tags (default tags plus img) and specified attributes
+ *
+ * @remarks
+ * Allowed tags include all default sanitizeHtml tags plus the 'img' tag.
+ * Allowed attributes are:
+ * - For 'a' tags: href, target, rel
+ * - For 'img' tags: src, alt
+ */
+export function sanitizeContent(html: string) {
+  return sanitizeHtml(html, {
+    allowedTags: [
+      "p",
+      "br",
+      "strong",
+      "em",
+      "u",
+      "s",
+      "blockquote",
+      "code",
+      "pre",
+      "ul",
+      "ol",
+      "li",
+      "h1",
+      "h2",
+      "h3",
+      "h4",
+      "h5",
+      "h6",
+      "a",
+      "img",
+      "hr",
+      "span"
+    ],
+    allowedAttributes: {
+      a: ["href", "target", "rel"],
+      img: ["src", "alt", "title"],
+      span: ["style"]
+    },
+    allowedSchemes: ["http", "https", "mailto"],
+    allowProtocolRelative: false,
+    transformTags: {
+      a: sanitizeHtml.simpleTransform("a", {
+        rel: "noopener noreferrer nofollow",
+        target: "_blank"
+      })
+    }
+  });
 }

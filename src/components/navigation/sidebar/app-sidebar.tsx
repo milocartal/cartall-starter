@@ -3,32 +3,44 @@ import type { Session } from "@/auth-client";
 import { NavbarBase } from "./base";
 import type { ExclusiveNavLink } from "./type";
 import {
-  CalendarClock,
-  CreditCard,
-  FileOutput,
-  FileText,
-  FolderKanban,
+  BookOpen,
   LayoutDashboard,
   LifeBuoy,
+  PanelTop,
   Settings,
+  User,
   Users
 } from "lucide-react";
 
+/**
+ * Configuration des liens de navigation pour la sidebar de l'application.
+ * Organisés en groupes logiques pour une meilleure structure.
+ */
 const links: ExclusiveNavLink[][] = [
   [
-    { title: "Dashboard", href: "/app", icon: LayoutDashboard },
-    { title: "Projets", href: "/app/projects", icon: FolderKanban }
+    {
+      title: "Dashboard",
+      href: "/app",
+      icon: LayoutDashboard,
+      alwaysInActive: true
+    },
+    { title: "Articles", href: "/app/articles", icon: BookOpen }
   ],
   [
-    { title: "Kin", href: "/app/kin", icon: Users },
-    { title: "Parley", href: "/app/parley", icon: CalendarClock },
-    { title: "Formoon", href: "/app/formoon", icon: FileText },
-    { title: "Barrel Papers", href: "/app/barrel-papers", icon: FileOutput }
+    { title: "Utilisateurs", href: "/app/users", icon: Users },
+    { title: "Profil", href: "/app/profile", icon: User }
   ],
   [
     { title: "Paramètres", href: "/app/settings", icon: Settings },
-    { title: "Billing", href: "/app/billing", icon: CreditCard },
     { title: "Support", href: "/app/support", icon: LifeBuoy }
+  ],
+  [
+    {
+      title: "Retour au site",
+      href: "/",
+      icon: PanelTop,
+      alwaysInActive: true
+    }
   ]
 ];
 

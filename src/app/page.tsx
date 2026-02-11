@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getSession } from "@/auth";
 import { Footer } from "@/components/navigation";
+import { Link as ShadLink } from "@/components/ui/link";
 
 export default async function Home() {
   const session = await getSession();
@@ -15,26 +16,22 @@ export default async function Home() {
           </h2>
           <nav className="flex gap-4">
             {session ? (
-              <Link
-                href="/dashboard"
-                className="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-zinc-700 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200"
-              >
-                Dashboard
-              </Link>
+              <>
+                <ShadLink href="/dashboard" variant={"outline"}>
+                  Dashboard
+                </ShadLink>
+                <ShadLink href="/logout" variant={"default"}>
+                  Se déconnecter
+                </ShadLink>
+              </>
             ) : (
               <>
-                <Link
-                  href="/login"
-                  className="rounded-lg px-4 py-2 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
-                >
+                <ShadLink href="/login" variant={"outline"}>
                   Login
-                </Link>
-                <Link
-                  href="/register"
-                  className="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-zinc-700 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200"
-                >
+                </ShadLink>
+                <ShadLink href="/register" variant={"default"}>
                   Get Started
-                </Link>
+                </ShadLink>
               </>
             )}
           </nav>
@@ -56,12 +53,9 @@ export default async function Home() {
             minutes.
           </p>
           <div className="mt-10 flex items-center justify-center gap-4">
-            <Link
-              href="/register"
-              className="rounded-lg bg-zinc-900 px-6 py-3 text-base font-semibold text-white transition-colors hover:bg-zinc-700 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200"
-            >
+            <ShadLink href="/register" variant={"default"}>
               Get Started
-            </Link>
+            </ShadLink>
             <a
               href="https://github.com/milocartal/cartall-starter"
               target="_blank"

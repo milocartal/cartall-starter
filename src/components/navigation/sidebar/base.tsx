@@ -46,18 +46,7 @@ export const NavbarBase: React.FC<NavbarBaseProps> = ({
   links,
   basePage
 }) => {
-  const path = usePathname();
-
   const { open, isMobile, setOpenMobile } = useSidebar();
-
-  if (
-    path.includes("/forgot-password") ||
-    path.includes("/reset-password") ||
-    path.includes("/register") ||
-    path.includes("/login")
-  ) {
-    return null;
-  }
 
   return (
     <Sidebar collapsible="icon">
@@ -113,12 +102,18 @@ function NavItem({ link }: { readonly link: NavLink }) {
                 "justify-start",
                 !pathname.includes(link.href) && "text-text"
               )}
-              variant={pathname.includes(link.href) ? "default" : null}
+              variant={
+                pathname.includes(link.href) && !link.alwaysInActive
+                  ? "default"
+                  : null
+              }
             >
               <link.icon
                 className={cn(
                   "h-4 w-4",
-                  pathname.includes(link.href) ? "text-secondary" : "text-text"
+                  pathname.includes(link.href) && !link.alwaysInActive
+                    ? "text-secondary"
+                    : "text-text"
                 )}
               />
               <span>{link.title}</span>

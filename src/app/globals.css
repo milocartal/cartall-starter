@@ -124,3 +124,131 @@
     @apply bg-background text-foreground;
   }
 }
+
+/* Styles pour le contenu HTML généré par Lexical */
+@layer components {
+  .lexical-content {
+    @apply text-foreground leading-relaxed;
+  }
+
+  .lexical-content p {
+    @apply mb-4 last:mb-0;
+  }
+
+  .lexical-content h1 {
+    @apply text-3xl font-bold mb-4 mt-6 first:mt-0 tracking-tight;
+  }
+
+  .lexical-content h2 {
+    @apply text-2xl font-bold mb-3 mt-5 first:mt-0 tracking-tight;
+  }
+
+  .lexical-content h3 {
+    @apply text-xl font-semibold mb-3 mt-4 first:mt-0 tracking-tight;
+  }
+
+  .lexical-content h4 {
+    @apply text-lg font-semibold mb-2 mt-3 first:mt-0;
+  }
+
+  .lexical-content h5 {
+    @apply text-base font-semibold mb-2 mt-3 first:mt-0;
+  }
+
+  .lexical-content h6 {
+    @apply text-sm font-semibold mb-2 mt-2 first:mt-0;
+  }
+
+  .lexical-content ul {
+    @apply list-disc pl-6 mb-4 space-y-2;
+  }
+
+  .lexical-content ol {
+    @apply list-decimal pl-6 mb-4 space-y-2;
+  }
+
+  .lexical-content li {
+    @apply mb-1;
+  }
+
+  .lexical-content li > ul,
+  .lexical-content li > ol {
+    @apply mt-2 mb-0;
+  }
+
+  .lexical-content blockquote {
+    @apply border-l-4 border-muted-foreground/30 pl-4 italic text-muted-foreground my-4;
+  }
+
+  .lexical-content pre {
+    @apply font-mono text-sm bg-muted rounded-md p-4 mb-4 overflow-x-auto border;
+  }
+
+  .lexical-content code {
+    @apply font-mono text-sm bg-muted rounded px-1.5 py-0.5;
+  }
+
+  .lexical-content pre code {
+    @apply bg-transparent p-0 rounded-none;
+  }
+
+  .lexical-content a {
+    @apply text-primary underline underline-offset-2 hover:text-primary/80 transition-colors;
+  }
+
+  .lexical-content strong,
+  .lexical-content b {
+    @apply font-semibold;
+  }
+
+  .lexical-content em,
+  .lexical-content i {
+    @apply italic;
+  }
+
+  .lexical-content u {
+    @apply underline;
+  }
+
+  .lexical-content s,
+  .lexical-content del {
+    @apply line-through;
+  }
+
+  .lexical-content hr {
+    @apply my-6 border-border;
+  }
+
+  .lexical-content img {
+    @apply rounded-lg max-w-full h-auto my-4;
+  }
+
+  .lexical-content table {
+    @apply w-full border-collapse mb-4;
+  }
+
+  .lexical-content th {
+    @apply bg-muted font-semibold text-left p-2 border border-border;
+  }
+
+  .lexical-content td {
+    @apply p-2 border border-border;
+  }
+
+  /* Alignement du texte */
+  .lexical-content [style*="text-align: left"] {
+    @apply text-left;
+  }
+
+  .lexical-content [style*="text-align: center"] {
+    @apply text-center;
+  }
+
+  .lexical-content [style*="text-align: right"] {
+    @apply text-right;
+  }
+
+  .lexical-content [style*="text-align: justify"] {
+    @apply text-justify;
+  }
+}

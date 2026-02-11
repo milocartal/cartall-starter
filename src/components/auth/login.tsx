@@ -17,6 +17,8 @@ import {
   FieldLabel
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { AlertCircle } from "lucide-react";
 
 const formSchema = z.object({
   email: z
@@ -37,10 +39,17 @@ const formSchema = z.object({
     .min(5, "Le mot de passe doit contenir au moins 5 caractères")
 });
 
+/**
+ * Formulaire de connexion avec gestion des erreurs améliorée.
+ * Affiche les erreurs de connexion de manière visible et intuitive.
+ *
+ * @returns {JSX.Element} Le formulaire de connexion
+ */
 export function LoginForm() {
   const router = useRouter();
   const [isVisible, setIsVisible] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [loginError, setLoginError] = useState<string | null>(null);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -52,6 +61,8 @@ export function LoginForm() {
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsLoading(true);
+    setLoginError(null); // Réinitialiser l'erreur
+
     try {
       const result = await signInEmail({
         email: values.email,
@@ -60,7 +71,17 @@ export function LoginForm() {
 
       if (result?.error) {
         console.error("Sign-in error:", result.error);
-        toast.error("Email ou mot de passe incorrect");
+
+        // Déterminer le message d'erreur approprié
+        const errorMessage = result.error.message
+          ?.toLowerCase()
+          .includes("credential")
+          ? "Email ou mot de passe incorrect. Veuillez vérifier vos informations."
+          : result.error.message ||
+            "Une erreur est survenue lors de la connexion";
+
+        setLoginError(errorMessage);
+        toast.error("Échec de la connexion");
       } else {
         toast.success("Connexion réussie !");
         router.push("/");
@@ -68,7 +89,8 @@ export function LoginForm() {
       }
     } catch (error) {
       console.error("Sign-in error:", error);
-      toast.error("Une erreur est survenue lors de la connexion");
+      setLoginError("Une erreur inattendue est survenue. Veuillez réessayer.");
+      toast.error("Erreur de connexion");
     } finally {
       setIsLoading(false);
     }
@@ -92,6 +114,16 @@ export function LoginForm() {
       {/* Form */}
       <div className="bg-card rounded-lg border p-8 shadow-sm">
         <form className="space-y-4" onSubmit={form.handleSubmit(onSubmit)}>
+          {/* Alert d'erreur */}
+          {loginError && (
+            <Alert
+              variant="destructive"
+              className="animate-in fade-in slide-in-from-top-2"
+            >
+              <AlertCircle className="h-4 w-4" />
+              <AlertDescription className="ml-2">{loginError}</AlertDescription>
+            </Alert>
+          )}
           <FieldGroup>
             <Controller
               control={form.control}
@@ -101,12 +133,13 @@ export function LoginForm() {
                   <FieldLabel htmlFor="email">Adresse email</FieldLabel>
                   <Input
                     {...field}
-                    aria-invalid={fieldState.invalid}
+                    aria-invalid={fieldState.invalid || !!loginError}
                     autoComplete="email"
                     disabled={isLoading}
                     id="email"
                     placeholder="nom@exemple.com"
                     type="email"
+                    className={loginError ? "border-destructive" : ""}
                   />
                   {fieldState.invalid && (
                     <FieldError errors={[fieldState.error]} />
@@ -132,9 +165,9 @@ export function LoginForm() {
                   <div className="relative">
                     <Input
                       {...field}
-                      aria-invalid={fieldState.invalid}
+                      aria-invalid={fieldState.invalid || !!loginError}
                       autoComplete="current-password"
-                      className="pr-10"
+                      className={`pr-10 ${loginError ? "border-destructive" : ""}`}
                       disabled={isLoading}
                       id="password"
                       placeholder="••••••••"
