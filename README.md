@@ -102,7 +102,7 @@ Tous les envois passent par un **point d’entrée unique** côté serveur.
 
 ## 🧱 Structure du projet
 
-```
+```text
 À Corriger
 
 src/

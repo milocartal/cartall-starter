@@ -61,15 +61,44 @@ import {
 } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
+/**
+ * Props pour le composant DataTableColumnHeader.
+ * Utilisé pour définir l'en-tête d'une colonne de tableau avec tri et tooltip.
+ *
+ * @template TData - Type des données de la ligne du tableau
+ * @template TValue - Type de la valeur de la cellule
+ */
 interface DataTableColumnHeaderProps<
   TData,
   TValue
 > extends React.HTMLAttributes<HTMLDivElement> {
+  /** La colonne du tableau (fournie par TanStack Table) */
   column: Column<TData, TValue>;
+  /** Le titre à afficher dans l'en-tête */
   title: string;
+  /** Texte optionnel du tooltip au survol (par défaut: title) */
   tooltip?: string;
 }
 
+/**
+ * Composant d'en-tête de colonne pour un DataTable.
+ * Affiche le titre de la colonne avec possibilité de tri (si activé) et un tooltip.
+ *
+ * @template TData - Type des données de la ligne du tableau
+ * @template TValue - Type de la valeur de la cellule
+ *
+ * @param props - Les propriétés du composant
+ * @returns Un en-tête de colonne interactif avec icône de tri
+ *
+ * @example
+ * ```tsx
+ * <DataTableColumnHeader
+ *   column={column}
+ *   title="Nom"
+ *   tooltip="Nom de l'utilisateur"
+ * />
+ * ```
+ */
 export function DataTableColumnHeader<TData, TValue>({
   column,
   title,
@@ -115,16 +144,56 @@ export function DataTableColumnHeader<TData, TValue>({
   );
 }
 
+/**
+ * Props pour le composant DataTableBase.
+ * Configure l'affichage et le comportement du tableau de données.
+ *
+ * @template TData - Type des données des lignes du tableau
+ */
 interface DataTableProps<TData> {
+  /** Instance de table TanStack avec les données et la configuration */
   table: DataTable<TData>;
+  /** Définition des colonnes du tableau */
   columns: ColumnDef<TData>[];
+  /** Éléments React à afficher au-dessus du tableau (ex: filtres, actions) */
   children?: React.ReactNode;
+  /** Active/désactive la pagination (défaut: true) */
   pagination?: boolean;
+  /** Active/désactive l'affichage du compteur de sélection (défaut: false) */
   selection?: boolean;
+  /** Contenu personnalisé à afficher quand le tableau est vide */
   empty?: React.ReactNode;
+  /** Callback appelé lors du changement de taille de page */
   onPageSizeChange?: (size: number) => void;
 }
 
+/**
+ * Composant principal pour afficher un tableau de données interactif.
+ * Inclut le tri, la pagination, la sélection de colonnes visibles et les filtres.
+ *
+ * @template TData - Type des données des lignes du tableau
+ *
+ * @param props - Les propriétés du composant
+ * @returns Un tableau de données complet avec toutes les fonctionnalités
+ *
+ * @example
+ * ```tsx
+ * const table = useReactTable({
+ *   data,
+ *   columns,
+ *   getCoreRowModel: getCoreRowModel(),
+ * });
+ *
+ * <DataTableBase
+ *   table={table}
+ *   columns={columns}
+ *   pagination={true}
+ *   selection={true}
+ * >
+ *   <Input placeholder="Rechercher..." />
+ * </DataTableBase>
+ * ```
+ */
 export function DataTableBase<TData>({
   table,
   columns,
@@ -301,16 +370,52 @@ export function DataTableBase<TData>({
   );
 }
 
+/**
+ * Props pour le composant DataTableFacetedFilter.
+ * Permet de filtrer une colonne par sélection multiple de valeurs.
+ *
+ * @template TData - Type des données de la ligne du tableau
+ * @template TValue - Type de la valeur de la cellule
+ */
 interface DataTableFacetedFilterProps<TData, TValue> {
+  /** La colonne à filtrer (fournie par TanStack Table) */
   column?: Column<TData, TValue>;
+  /** Titre du filtre affiché sur le bouton */
   title?: string;
+  /** Liste des options de filtrage disponibles */
   options: {
+    /** Libellé affiché pour l'option */
     label: string;
+    /** Valeur utilisée pour le filtrage */
     value: string;
+    /** Icône optionnelle à afficher à côté du libellé */
     icon?: React.ComponentType<{ className?: string }>;
   }[];
 }
 
+/**
+ * Composant de filtre à facettes pour un DataTable.
+ * Permet de filtrer une colonne en sélectionnant plusieurs valeurs parmi une liste.
+ * Affiche le nombre de valeurs sélectionnées et les badges correspondants.
+ *
+ * @template TData - Type des données de la ligne du tableau
+ * @template TValue - Type de la valeur de la cellule
+ *
+ * @param props - Les propriétés du composant
+ * @returns Un bouton avec popover contenant les options de filtre
+ *
+ * @example
+ * ```tsx
+ * <DataTableFacetedFilter
+ *   column={table.getColumn("status")}
+ *   title="Statut"
+ *   options={[
+ *     { label: "Actif", value: "active", icon: CheckIcon },
+ *     { label: "Inactif", value: "inactive", icon: XIcon },
+ *   ]}
+ * />
+ * ```
+ */
 export function DataTableFacetedFilter<TData, TValue>({
   column,
   title,

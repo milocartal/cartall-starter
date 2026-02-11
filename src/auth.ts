@@ -12,18 +12,20 @@ export const auth = betterAuth({
 
   account: {
     accountLinking: {
-      enabled: true
+      enabled: true // Permet de lier plusieurs méthodes d'authentification à un même compte utilisateur
     }
   },
 
+  // Configuration pour l'authentification par email et mot de passe
   emailAndPassword: {
-    enabled: true,
-    autoSignIn: false,
-    requireEmailVerification: true,
-    sendResetPassword: async ({ user, url, token }, request) => {
+    enabled: true, // Active l'authentification par email et mot de passe
+    autoSignIn: false, // Ne pas connecter automatiquement après l'inscription pour forcer la vérification de l'email
+    requireEmailVerification: true, // Exige la vérification de l'email avant de pouvoir se connecter
+    sendResetPassword: async ({ user, token }) => {
+      // Envoie un email de réinitialisation de mot de passe
       const name = user.name ?? user.email.split("@")[0];
 
-      const customUrl = `${env.NEXT_PUBLIC_APP_URL}/reset-password/${token}`;
+      const customUrl = `${env.NEXT_PUBLIC_APP_URL}/reset-password/${token}`; // URL personnalisée pour la réinitialisation du mot de passe : redirect vers une page dédiée qui affichera un message de succès ou d'erreur
 
       await sendMail({
         to: user.email,
@@ -45,17 +47,19 @@ export const auth = betterAuth({
         `
       });
     },
-    onPasswordReset: async ({ user }, request) => {
-      // your logic here
+    onPasswordReset: async ({ user }) => {
+      // Logique après la réinitialisation du mot de passe
       console.log(`Password for user ${user.email} has been reset.`);
     }
   },
 
+  // Configuration pour la vérification de l'email après l'inscription
   emailVerification: {
-    sendVerificationEmail: async ({ user, url, token }) => {
+    sendVerificationEmail: async ({ user, token }) => {
+      // Envoie un email de vérification d'adresse email après l'inscription
       const name = user.name ?? user.email.split("@")[0];
 
-      const customUrl = `${env.NEXT_PUBLIC_APP_URL}/verify-email/${token}`;
+      const customUrl = `${env.NEXT_PUBLIC_APP_URL}/verify-email/${token}`; // URL personnalisée pour la vérification de l'email : redirect vers une page dédiée qui affichera un message de succès ou d'erreur
 
       await sendMail({
         to: user.email,
@@ -79,12 +83,14 @@ export const auth = betterAuth({
     }
   },
 
+  // Vous pouvez ajouter d'autres méthodes d'authentification (OAuth, SMS, etc.) ici
   plugins: [],
 
+  // Hooks pour chiffrer les tokens d'accès et de rafraîchissement avant de les stocker dans la base de données
   databaseHooks: {
     account: {
       create: {
-        async before(account, context) {
+        async before(account) {
           const withEncryptedTokens = { ...account };
           if (account.accessToken) {
             const encryptedAccessToken = encryptToken(account.accessToken);
@@ -102,13 +108,11 @@ export const auth = betterAuth({
     }
   },
 
+  // Hooks pour envoyer un email de confirmation lors du changement d'adresse email
   user: {
     changeEmail: {
       enabled: true,
-      sendChangeEmailConfirmation: async (
-        { user, newEmail, url, token },
-        request
-      ) => {
+      sendChangeEmailConfirmation: async ({ user, newEmail, url }) => {
         const name = user.name ?? user.email.split("@")[0];
 
         await sendMail({
@@ -141,6 +145,23 @@ export const auth = betterAuth({
   }
 });
 
+/**
+ * Retrieves the current authentication session.
+ *
+ * @returns A promise that resolves to the current session object, or null if no session exists.
+ *
+ * @remarks
+ * This function uses the auth API to fetch the session with the current request headers.
+ * The headers are asynchronously retrieved and passed to the session retrieval method.
+ *
+ * @example
+ * ```typescript
+ * const session = await getSession();
+ * if (session) {
+ *   console.log('User is authenticated:', session.user);
+ * }
+ * ```
+ */
 export async function getSession() {
   return auth.api.getSession({
     headers: await headers()

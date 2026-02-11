@@ -1,7 +1,6 @@
 import { createCallerFactory, createTRPCRouter } from "@/server/api/trpc";
 import { mailRouter } from "@/server/api/routers/mail";
 import { userRouter } from "@/server/api/routers/user";
-import { authRouter } from "@/server/api/routers/auth";
 
 /**
  * This is the primary router for your server.
@@ -9,7 +8,6 @@ import { authRouter } from "@/server/api/routers/auth";
  * All routers added in /api/routers should be manually added here.
  */
 export const appRouter = createTRPCRouter({
-  auth: authRouter,
   mail: mailRouter,
   user: userRouter
 });
