@@ -628,4 +628,12 @@ Pour toute suggestion ou bug, n'hésitez pas à ouvrir une issue.
 
 ## 📄 Licence
 
-MIT
+Ce projet est sous licence MIT. Voir le fichier [LICENSE](LICENSE) pour plus de détails.
+
+Vous êtes libre de :
+- ✅ Utiliser ce code pour vos projets personnels et commerciaux
+- ✅ Modifier et adapter le code selon vos besoins
+- ✅ Distribuer des copies du code
+- ✅ Sublicencier et vendre des copies
+
+Sans garantie d'aucune sorte.
