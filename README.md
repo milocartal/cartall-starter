@@ -173,15 +173,23 @@ const createArticle = trpc.article.create.useMutation();
 Le starter inclut un système de gestion des permissions basé sur **AccessControl** :
 
 * **Configuration** : `src/utils/accesscontrol.ts`
-* Support des rôles et ressources
+* **3 rôles par défaut** : `anonyme`, `user`, `admin`
+* **3 ressources** : `article`, `user`, `userProfile`
 * Vérifications granulaires (create, read, update, delete)
+* Support Own vs Any (ses propres ressources vs toutes)
 * Intégrable dans les middleware tRPC
 
 **Exemple d'utilisation :**
 ```typescript
-// Vérifier si un utilisateur peut modifier un article
-ac.can(userRole).updateOwn('article').granted
+// Dans un router tRPC
+ensurePermission(ctx.session, "delete", "article");
 ```
+
+**Documentation complète** : [docs/PERMISSIONS.md](docs/PERMISSIONS.md)
+- Comment ajouter un système de rôles en base de données
+- Comment créer de nouvelles ressources
+- Permissions avancées et filtrage d'attributs
+- Protection de pages entières
 
 ---
 
