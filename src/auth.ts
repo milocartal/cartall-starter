@@ -12,8 +12,8 @@ export const auth = betterAuth({
 
   account: {
     accountLinking: {
-      enabled: true // Permet de lier plusieurs méthodes d'authentification à un même compte utilisateur
-    }
+      enabled: true, // Permet de lier plusieurs méthodes d'authentification à un même compte utilisateur
+    },
   },
 
   // Configuration pour l'authentification par email et mot de passe
@@ -44,13 +44,13 @@ export const auth = betterAuth({
             <hr style="border: none; border-top: 1px solid #eee; margin: 30px 0;" />
             <p style="font-size: 12px; color: #999;">Si vous n'êtes pas à l'origine de cette demande, ignorez cet email. Ce lien expirera dans 1 heure.</p>
           </div>
-        `
+        `,
       });
     },
     onPasswordReset: async ({ user }) => {
       // Logique après la réinitialisation du mot de passe
       console.log(`Password for user ${user.email} has been reset.`);
-    }
+    },
   },
 
   // Configuration pour la vérification de l'email après l'inscription
@@ -78,9 +78,9 @@ export const auth = betterAuth({
             <hr style="border: none; border-top: 1px solid #eee; margin: 30px 0;" />
             <p style="font-size: 12px; color: #999;">Si vous n'êtes pas à l'origine de cette inscription, ignorez cet email en toute sécurité.</p>
           </div>
-        `
+        `,
       });
-    }
+    },
   },
 
   // Vous pouvez ajouter d'autres méthodes d'authentification (OAuth, SMS, etc.) ici
@@ -101,11 +101,11 @@ export const auth = betterAuth({
             withEncryptedTokens.refreshToken = encryptedRefreshToken;
           }
           return {
-            data: withEncryptedTokens
+            data: withEncryptedTokens,
           };
-        }
-      }
-    }
+        },
+      },
+    },
   },
 
   // Hooks pour envoyer un email de confirmation lors du changement d'adresse email
@@ -138,11 +138,11 @@ export const auth = betterAuth({
               <hr style="border: none; border-top: 1px solid #eee; margin: 30px 0;" />
               <p style="font-size: 12px; color: #ff4444;">⚠️ Si vous n'êtes pas à l'origine de cette demande, <strong>ignorez cet email et changez votre mot de passe immédiatement</strong>.</p>
             </div>
-          `
+          `,
         });
-      }
-    }
-  }
+      },
+    },
+  },
 });
 
 /**
@@ -164,7 +164,7 @@ export const auth = betterAuth({
  */
 export async function getSession() {
   return auth.api.getSession({
-    headers: await headers()
+    headers: await headers(),
   });
 }
 

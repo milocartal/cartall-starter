@@ -6,7 +6,7 @@ import router from "next/router";
 
 export const authClient = createAuthClient({
   baseURL: env.NEXT_PUBLIC_APP_URL,
-  plugins: [inferAdditionalFields<typeof auth>()]
+  plugins: [inferAdditionalFields<typeof auth>()],
 });
 
 export type Session = typeof authClient.$Infer.Session;
@@ -49,7 +49,7 @@ export async function signUpEmail({
   name,
   email,
   password,
-  image
+  image,
 }: {
   name: string;
   email: string;
@@ -62,7 +62,7 @@ export async function signUpEmail({
       email,
       password,
       image,
-      callbackURL: `/login`
+      callbackURL: `/login`,
     },
     {
       onError: (ctx) => {
@@ -72,8 +72,8 @@ export async function signUpEmail({
         }
         //you can also show the original error message
         alert(ctx.error.message);
-      }
-    }
+      },
+    },
   );
 
   return result;
@@ -101,7 +101,7 @@ export async function signUpEmail({
 export async function signInEmail({
   email,
   password,
-  rememberMe = false
+  rememberMe = false,
 }: {
   email: string;
   password: string;
@@ -111,7 +111,7 @@ export async function signInEmail({
     email,
     password,
     rememberMe,
-    callbackURL: `/dashboard`
+    callbackURL: `/dashboard`,
   });
 
   return result;
@@ -134,11 +134,11 @@ export async function signInEmail({
 export async function sendVerificationEmail(email: string) {
   const { error } = await authClient.sendVerificationEmail({
     email,
-    callbackURL: "/"
+    callbackURL: "/",
   });
   if (error) {
     throw new Error(
-      error.message || "Une erreur est survenue lors de la connexion"
+      error.message || "Une erreur est survenue lors de la connexion",
     );
   }
 }
@@ -163,8 +163,8 @@ export async function signOut({ callback }: { callback?: string } = {}) {
       fetchOptions: {
         onSuccess: () => {
           router.push(callback);
-        }
-      }
+        },
+      },
     });
   } else {
     return await authClient.signOut();
@@ -187,7 +187,7 @@ export async function signOut({ callback }: { callback?: string } = {}) {
  */
 export async function requestPasswordReset(email: string) {
   const result = await authClient.requestPasswordReset({
-    email
+    email,
   });
 
   return result;
@@ -212,14 +212,14 @@ export async function requestPasswordReset(email: string) {
  */
 export async function resetPassword({
   token,
-  newPassword
+  newPassword,
 }: {
   token: string;
   newPassword: string;
 }) {
   const result = await authClient.resetPassword({
     newPassword,
-    token
+    token,
   });
 
   return result;
@@ -241,7 +241,7 @@ export async function resetPassword({
  */
 export async function verifyEmail(token: string) {
   const result = await authClient.verifyEmail({
-    query: { token }
+    query: { token },
   });
 
   return result;
