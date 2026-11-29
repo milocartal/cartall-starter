@@ -96,7 +96,7 @@ model Article {
   id          String     @id @default(cuid())
   title       String
   slug        String     @unique
-  status      Visibility @default(PUBLISHED)
+  status      Visibility @default(DRAFT)
   publishedAt DateTime?
 
   bodyTxt  String?
@@ -110,6 +110,7 @@ model Article {
   authorId String
 
   @@index([title])
-  @@index([slug])
+  @@index([authorId, createdAt])
+  @@index([status, publishedAt])
   @@map("article")
 }

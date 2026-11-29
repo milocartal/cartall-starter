@@ -100,7 +100,7 @@ const ArticleSchema = z.object({
  */
 type ArticleWithAll = Prisma.ArticleGetPayload<{
   include: {
-    author: true;
+    author: { select: { name: true } };
   };
 }>;
 
@@ -110,7 +110,7 @@ type ArticleWithAll = Prisma.ArticleGetPayload<{
  */
 type ArticleWithAuthor = Prisma.ArticleGetPayload<{
   include: {
-    author: true;
+    author: { select: { name: true } };
   };
 }>;
 

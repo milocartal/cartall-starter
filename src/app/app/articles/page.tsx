@@ -4,7 +4,7 @@ import { Header } from "@/components/navigation";
 import { Link } from "@/components/ui/link";
 
 export default async function ArticlesPage() {
-  const articles = await api.article.getAll();
+  const articles = await api.article.listMine();
 
   return (
     <HydrateClient>

@@ -9,7 +9,7 @@ type Props = {
 
 export default async function EditArticlePage({ params }: Props) {
   const { slug } = await params;
-  const article = await api.article.getBySlug({ slug });
+  const article = await api.article.getMineBySlug({ slug });
 
   if (!article) {
     notFound();

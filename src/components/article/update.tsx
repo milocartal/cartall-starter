@@ -72,8 +72,7 @@ export const UpdateArticle: React.FC<UpdateArticleProps> = ({ article }) => {
   async function onSubmit(values: z.infer<typeof ArticleSchema>) {
     await updateArticle.mutateAsync({
       id: article.id,
-      ...values,
-      oldStatus: article.status
+      ...values
     });
   }
 

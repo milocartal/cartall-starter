@@ -3,14 +3,17 @@ import { betterAuth } from "better-auth";
 import { headers } from "next/headers";
 import { db as prisma } from "@/server/db"; // singleton
 import { sendMail } from "@/lib/mailer";
-import { encryptToken } from "./lib/utils";
+import "server-only";
 import { env } from "./env";
 
 export const auth = betterAuth({
   appName: "cartall-starter",
+  secret: env.BETTER_AUTH_SECRET,
+  baseURL: env.BETTER_AUTH_URL,
   database: prismaAdapter(prisma, { provider: "postgresql" }),
 
   account: {
+    encryptOAuthTokens: true,
     accountLinking: {
       enabled: true // Permet de lier plusieurs méthodes d'authentification à un même compte utilisateur
     }
@@ -19,6 +22,7 @@ export const auth = betterAuth({
   // Configuration pour l'authentification par email et mot de passe
   emailAndPassword: {
     enabled: true, // Active l'authentification par email et mot de passe
+    revokeSessionsOnPasswordReset: true,
     autoSignIn: false, // Ne pas connecter automatiquement après l'inscription pour forcer la vérification de l'email
     requireEmailVerification: true, // Exige la vérification de l'email avant de pouvoir se connecter
     sendResetPassword: async ({ user, token }) => {
@@ -34,7 +38,7 @@ export const auth = betterAuth({
         html: `
           <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
             <h2 style="color: #333;">Réinitialisation de mot de passe</h2>
-            <p>Bonjour <strong>${name}</strong>,</p>
+            <p>Bonjour <strong>${escapeHtml(name)}</strong>,</p>
             <p>Vous avez demandé à réinitialiser votre mot de passe pour votre compte Cart'All Starter.</p>
             <p style="margin: 30px 0;">
               <a href="${customUrl}" style="background-color: #0070f3; color: white; padding: 12px 24px; text-decoration: none; border-radius: 5px; display: inline-block;">Réinitialiser mon mot de passe</a>
@@ -68,7 +72,7 @@ export const auth = betterAuth({
         html: `
           <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
             <h2 style="color: #333;">Bienvenue sur Cart'All Starter ! 🚀</h2>
-            <p>Bonjour <strong>${name}</strong>,</p>
+            <p>Bonjour <strong>${escapeHtml(name)}</strong>,</p>
             <p>Merci de vous être inscrit ! Pour activer votre compte et accéder à toutes les fonctionnalités, veuillez vérifier votre adresse email.</p>
             <p style="margin: 30px 0;">
               <a href="${customUrl}" style="background-color: #0070f3; color: white; padding: 12px 24px; text-decoration: none; border-radius: 5px; display: inline-block;">Vérifier mon email</a>
@@ -86,28 +90,6 @@ export const auth = betterAuth({
   // Vous pouvez ajouter d'autres méthodes d'authentification (OAuth, SMS, etc.) ici
   plugins: [],
 
-  // Hooks pour chiffrer les tokens d'accès et de rafraîchissement avant de les stocker dans la base de données
-  databaseHooks: {
-    account: {
-      create: {
-        async before(account) {
-          const withEncryptedTokens = { ...account };
-          if (account.accessToken) {
-            const encryptedAccessToken = encryptToken(account.accessToken);
-            withEncryptedTokens.accessToken = encryptedAccessToken;
-          }
-          if (account.refreshToken) {
-            const encryptedRefreshToken = encryptToken(account.refreshToken);
-            withEncryptedTokens.refreshToken = encryptedRefreshToken;
-          }
-          return {
-            data: withEncryptedTokens
-          };
-        }
-      }
-    }
-  },
-
   // Hooks pour envoyer un email de confirmation lors du changement d'adresse email
   user: {
     changeEmail: {
@@ -122,12 +104,12 @@ export const auth = betterAuth({
           html: `
             <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
               <h2 style="color: #333;">Changement d'adresse email</h2>
-              <p>Bonjour <strong>${name}</strong>,</p>
+              <p>Bonjour <strong>${escapeHtml(name)}</strong>,</p>
               <p>Vous avez demandé à changer votre adresse email de :</p>
               <p style="margin: 10px 0; padding: 10px; background: #f5f5f5; border-radius: 4px;">
-                <strong>${user.email}</strong><br/>
+                <strong>${escapeHtml(user.email)}</strong><br/>
                 vers<br/>
-                <strong>${newEmail}</strong>
+                <strong>${escapeHtml(newEmail)}</strong>
               </p>
               <p>Pour confirmer ce changement, cliquez sur le bouton ci-dessous :</p>
               <p style="margin: 30px 0;">
@@ -169,3 +151,7 @@ export async function getSession() {
 }
 
 export type Session = typeof auth.$Infer.Session;
+
+function escapeHtml(value: string) {
+  return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
+}

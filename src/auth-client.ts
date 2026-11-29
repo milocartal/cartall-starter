@@ -2,7 +2,6 @@ import { createAuthClient } from "better-auth/client";
 import type { auth } from "@/auth";
 import { inferAdditionalFields } from "better-auth/client/plugins";
 import { env } from "@/env";
-import router from "next/router";
 
 export const authClient = createAuthClient({
   baseURL: env.NEXT_PUBLIC_APP_URL,
@@ -111,7 +110,7 @@ export async function signInEmail({
     email,
     password,
     rememberMe,
-    callbackURL: `/dashboard`
+    callbackURL: `/app`
   });
 
   return result;
@@ -162,7 +161,7 @@ export async function signOut({ callback }: { callback?: string } = {}) {
     return await authClient.signOut({
       fetchOptions: {
         onSuccess: () => {
-          router.push(callback);
+          window.location.assign(callback);
         }
       }
     });

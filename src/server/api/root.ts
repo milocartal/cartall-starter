@@ -1,6 +1,5 @@
 import { createCallerFactory, createTRPCRouter } from "@/server/api/trpc";
 import { articleRouter } from "@/server/api/routers/article";
-import { mailRouter } from "@/server/api/routers/mail";
 import { userRouter } from "@/server/api/routers/user";
 
 /**
@@ -10,7 +9,6 @@ import { userRouter } from "@/server/api/routers/user";
  */
 export const appRouter = createTRPCRouter({
   article: articleRouter,
-  mail: mailRouter,
   user: userRouter
 });
 

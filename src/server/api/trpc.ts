@@ -11,7 +11,7 @@ import { initTRPC, TRPCError } from "@trpc/server";
 import superjson from "superjson";
 import { ZodError } from "zod";
 
-import { getSession } from "@/auth";
+import { auth } from "@/auth";
 import { db } from "@/server/db";
 
 /**
@@ -27,7 +27,7 @@ import { db } from "@/server/db";
  * @see https://trpc.io/docs/server/context
  */
 export const createTRPCContext = async (opts: { headers: Headers }) => {
-  const session = await getSession();
+  const session = await auth.api.getSession({ headers: opts.headers });
 
   return {
     db,
