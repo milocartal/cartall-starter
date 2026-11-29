@@ -241,6 +241,8 @@ const DataTableArticle: React.FC<ArticleDataTableProps> = ({
     React.useState<VisibilityState>({});
   const [rowSelection, setRowSelection] = React.useState({});
 
+  // TanStack Table intentionally exposes mutable callback APIs; React Compiler skips this hook.
+  // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({
     data,
     columns,

@@ -83,7 +83,7 @@ export function ForgotPasswordForm() {
           </h1>
           <p className="text-muted-foreground max-w-sm text-center">
             Un email de réinitialisation a été envoyé à{" "}
-            <span className="font-medium text-foreground">{sentEmail}</span>
+            <span className="text-foreground font-medium">{sentEmail}</span>
           </p>
         </div>
 
@@ -91,7 +91,7 @@ export function ForgotPasswordForm() {
         <div className="bg-card rounded-lg border p-8 shadow-sm">
           <div className="space-y-4">
             <h2 className="font-semibold">Prochaines étapes :</h2>
-            <ol className="text-muted-foreground space-y-2 text-sm list-decimal list-inside">
+            <ol className="text-muted-foreground list-inside list-decimal space-y-2 text-sm">
               <li>Vérifiez votre boîte de réception</li>
               <li>Cliquez sur le lien dans l&apos;email</li>
               <li>Créez un nouveau mot de passe</li>

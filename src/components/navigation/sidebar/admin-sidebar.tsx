@@ -2,26 +2,15 @@
 import type { Session } from "@/auth-client";
 import { NavbarBase } from "./base";
 import type { ExclusiveNavLink } from "./type";
-import {
-  Blocks,
-  FileSearch,
-  FolderKanban,
-  LayoutDashboard,
-  LifeBuoy,
-  Users
-} from "lucide-react";
+import { FileSearch, LayoutDashboard, PanelTop, Users } from "lucide-react";
 
 const links: ExclusiveNavLink[][] = [
   [
     { title: "Overview", href: "/admin", icon: LayoutDashboard },
-    { title: "Utilisateurs", href: "/admin/users", icon: Users },
-    { title: "Projets", href: "/admin/projects", icon: FolderKanban }
+    { title: "Utilisateurs", href: "/admin/users", icon: Users }
   ],
-  [
-    { title: "Modules", href: "/admin/modules", icon: Blocks },
-    { title: "Audit logs", href: "/admin/audit-logs", icon: FileSearch }
-  ],
-  [{ title: "Support", href: "/admin/support", icon: LifeBuoy }]
+  [{ title: "Journal", href: "/admin/audit-logs", icon: FileSearch }],
+  [{ title: "Application", href: "/app", icon: PanelTop }]
 ];
 
 interface AdminNavbarProps {

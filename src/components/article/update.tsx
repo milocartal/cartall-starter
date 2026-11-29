@@ -52,9 +52,7 @@ export const UpdateArticle: React.FC<UpdateArticleProps> = ({ article }) => {
       bodyJson: article.bodyJson ?? "",
       bodyHtml: article.bodyHtml ?? "",
       bodyTxt: article.bodyTxt ?? "",
-      status: article.status,
-
-      authorId: article.authorId
+      status: article.status
     }
   });
 
@@ -64,8 +62,7 @@ export const UpdateArticle: React.FC<UpdateArticleProps> = ({ article }) => {
       bodyJson: article.bodyJson ?? "",
       bodyHtml: article.bodyHtml ?? "",
       bodyTxt: article.bodyTxt ?? "",
-      status: article.status,
-      authorId: article.authorId
+      status: article.status
     });
   }, [article, form]);
 

@@ -23,8 +23,13 @@ model User {
   image         String?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
+  role          String?   @default("user")
+  banned        Boolean?  @default(false)
+  banReason     String?
+  banExpires    DateTime?
   sessions      Session[]
   accounts      Account[]
+  auditLogs     AuditLog[]
 
   articles Article[]
 
@@ -39,6 +44,7 @@ model Session {
   updatedAt DateTime @updatedAt
   ipAddress String?
   userAgent String?
+  impersonatedBy String?
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -64,6 +70,7 @@ model Account {
   updatedAt             DateTime  @updatedAt
 
   @@index([userId])
+  @@unique([providerId, accountId])
   @@map("account")
 }
 
@@ -77,6 +84,25 @@ model Verification {
 
   @@index([identifier])
   @@map("verification")
+}
+
+model AuditLog {
+  id             String   @id @default(cuid())
+  action         String
+  resourceType   String
+  resourceId     String?
+  organizationId String?
+  metadata       Json?
+  createdAt      DateTime @default(now())
+
+  actor   User?   @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  actorId String?
+
+  @@index([createdAt])
+  @@index([actorId, createdAt])
+  @@index([organizationId, createdAt])
+  @@index([resourceType, resourceId, createdAt])
+  @@map("audit_log")
 }
 
 /**

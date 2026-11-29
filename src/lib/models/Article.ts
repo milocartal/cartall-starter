@@ -43,7 +43,6 @@ function getVisibilityDisplayName(status: Visibility): string {
  * @property {string} bodyJson - Contenu au format JSON (pour éditeur structuré)
  * @property {Visibility} status - Statut de visibilité de l'article
  * @property {string} [coverImageUrl] - URL optionnelle de l'image de couverture
- * @property {string} authorId - Identifiant de l'auteur
  * @property {string[]} [categoriesIds] - Identifiants optionnels des catégories
  */
 const ArticleSchema = z.object({
@@ -85,13 +84,7 @@ const ArticleSchema = z.object({
         ? "Le contenu est requis"
         : "Le contenu doit être valide"
   }),
-  status: VisibilityEnum,
-  authorId: z.string({
-    error: (issue) =>
-      issue.input === undefined
-        ? "L'auteur est requis"
-        : "L'auteur doit être valide"
-  })
+  status: VisibilityEnum
 });
 
 /**
@@ -109,7 +102,16 @@ type ArticleWithAll = Prisma.ArticleGetPayload<{
  * Inclut les informations complètes de l'auteur.
  */
 type ArticleWithAuthor = Prisma.ArticleGetPayload<{
-  include: {
+  select: {
+    id: true;
+    title: true;
+    slug: true;
+    status: true;
+    publishedAt: true;
+    bodyTxt: true;
+    bodyHtml: true;
+    createdAt: true;
+    updatedAt: true;
     author: { select: { name: true } };
   };
 }>;

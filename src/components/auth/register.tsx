@@ -119,18 +119,18 @@ export function RegisterForm() {
           </h1>
           <p className="text-muted-foreground max-w-sm text-center">
             Un email de vérification a été envoyé à{" "}
-            <span className="font-medium text-foreground">{userEmail}</span>
+            <span className="text-foreground font-medium">{userEmail}</span>
           </p>
         </div>
 
         {/* Instructions */}
         <div className="bg-card rounded-lg border p-8 shadow-sm">
           <div className="space-y-4">
-            <div className="flex items-center gap-3 text-primary">
+            <div className="text-primary flex items-center gap-3">
               <Mail className="h-5 w-5" />
               <h2 className="font-semibold">Vérifiez votre boîte mail</h2>
             </div>
-            <ol className="text-muted-foreground space-y-2 text-sm list-decimal list-inside">
+            <ol className="text-muted-foreground list-inside list-decimal space-y-2 text-sm">
               <li>Ouvrez l&apos;email que nous venons de vous envoyer</li>
               <li>Cliquez sur le lien de vérification</li>
               <li>Connectez-vous à votre compte</li>

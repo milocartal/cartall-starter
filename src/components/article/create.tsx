@@ -25,7 +25,7 @@ import { ArticleSchema } from "@/lib/models/Article";
 import { api } from "@/trpc/react";
 import { Visibility } from "@/generated/prisma";
 import CustomLexicalEditor from "@/components/lexical/editor";
-import { Suspense, useEffect } from "react";
+import { Suspense } from "react";
 
 export const CreateArticle: React.FC = () => {
   const router = useRouter();
@@ -40,8 +40,6 @@ export const CreateArticle: React.FC = () => {
     }
   });
 
-  const { data: currentUser } = api.user.getActual.useQuery();
-
   const form = useForm<z.infer<typeof ArticleSchema>>({
     resolver: zodResolver(ArticleSchema),
     defaultValues: {
@@ -49,20 +47,13 @@ export const CreateArticle: React.FC = () => {
       bodyJson: "",
       bodyHtml: "",
       bodyTxt: "",
-      status: Visibility.DRAFT,
-      authorId: currentUser?.id ?? ""
+      status: Visibility.DRAFT
     }
   });
 
   async function onSubmit(values: z.infer<typeof ArticleSchema>) {
     await createArticle.mutateAsync(values);
   }
-
-  useEffect(() => {
-    if (currentUser?.id) {
-      form.setValue("authorId", currentUser.id);
-    }
-  }, [currentUser?.id, form]);
 
   return (
     <form

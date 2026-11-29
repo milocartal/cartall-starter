@@ -74,4 +74,3 @@ export function makeExcerpt(text: string, max = 200) {
       .trim() + "…"
   );
 }
-

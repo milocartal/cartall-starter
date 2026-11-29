@@ -1,6 +1,8 @@
 import { createCallerFactory, createTRPCRouter } from "@/server/api/trpc";
 import { articleRouter } from "@/server/api/routers/article";
 import { userRouter } from "@/server/api/routers/user";
+import { auditRouter } from "@/server/api/routers/audit";
+import { adminRouter } from "@/server/api/routers/admin";
 
 /**
  * This is the primary router for your server.
@@ -9,6 +11,8 @@ import { userRouter } from "@/server/api/routers/user";
  */
 export const appRouter = createTRPCRouter({
   article: articleRouter,
+  admin: adminRouter,
+  audit: auditRouter,
   user: userRouter
 });
 

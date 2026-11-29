@@ -1,11 +1,11 @@
 import { createAuthClient } from "better-auth/client";
 import type { auth } from "@/auth";
-import { inferAdditionalFields } from "better-auth/client/plugins";
+import { adminClient, inferAdditionalFields } from "better-auth/client/plugins";
 import { env } from "@/env";
 
 export const authClient = createAuthClient({
   baseURL: env.NEXT_PUBLIC_APP_URL,
-  plugins: [inferAdditionalFields<typeof auth>()]
+  plugins: [adminClient(), inferAdditionalFields<typeof auth>()]
 });
 
 export type Session = typeof authClient.$Infer.Session;

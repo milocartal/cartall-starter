@@ -6,11 +6,14 @@ import { Calendar, User } from "lucide-react";
 
 import { Card } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import { type ArticleWithAll } from "@/lib/models/Article";
+import { type ArticleWithAuthor } from "@/lib/models/Article";
 import { makeExcerpt } from "@/lib/utils";
 
 interface DisplayArticleProps {
-  article: ArticleWithAll;
+  article: Pick<
+    ArticleWithAuthor,
+    "title" | "publishedAt" | "bodyHtml" | "author"
+  >;
 }
 
 export const DisplayArticle: React.FC<DisplayArticleProps> = ({ article }) => {
@@ -62,7 +65,7 @@ export const DisplayArticle: React.FC<DisplayArticleProps> = ({ article }) => {
 };
 
 interface DisplayArticleCardProps {
-  article: ArticleWithAll;
+  article: ArticleWithAuthor;
 }
 
 export const DisplayArticleCard: React.FC<DisplayArticleCardProps> = ({
