@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { VerifyEmailContent } from "@/components/auth";
+import { VerifyEmailContent } from "@/modules/auth/components/verify-email-content";
 
 export const metadata: Metadata = {
   title: "Vérification de l'email",

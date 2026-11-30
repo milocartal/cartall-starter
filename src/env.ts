@@ -11,6 +11,14 @@ const optionalString = z.preprocess(
   z.string().min(1).optional()
 );
 
+const optionalResendApiKey = z.preprocess(
+  (value) => (value === "" ? undefined : value),
+  z
+    .string()
+    .regex(/^re_[A-Za-z0-9_-]+$/)
+    .optional()
+);
+
 export const env = createEnv({
   server: {
     DATABASE_URL: z.url(),
@@ -20,13 +28,17 @@ export const env = createEnv({
     AUTH_REGISTRATION: z
       .enum(["public", "disabled", "invitation"])
       .default("public"),
+    AUTH_TRUSTED_PROXY_IPS: optionalString,
     EMAIL_PROVIDER: z.enum(["disabled", "resend"]).default("disabled"),
-    RESEND_API_KEY: optionalString,
+    RESEND_API_KEY: optionalResendApiKey,
     RESEND_FROM_EMAIL: z.preprocess(
       (value) => (value === "" ? undefined : value),
       z.email().optional()
     ),
-    RESEND_FROM_NAME: optionalString,
+    RESEND_FROM_NAME: z.preprocess(
+      (value) => (value === "" ? undefined : value),
+      z.string().trim().min(1).max(100).optional()
+    ),
     LOG_LEVEL: z
       .enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"])
       .default("info"),
@@ -49,6 +61,7 @@ export const env = createEnv({
     BETTER_AUTH_URL: process.env.BETTER_AUTH_URL,
     APP_URL: process.env.APP_URL,
     AUTH_REGISTRATION: process.env.AUTH_REGISTRATION,
+    AUTH_TRUSTED_PROXY_IPS: process.env.AUTH_TRUSTED_PROXY_IPS,
     EMAIL_PROVIDER: process.env.EMAIL_PROVIDER,
     RESEND_API_KEY: process.env.RESEND_API_KEY,
     RESEND_FROM_EMAIL: process.env.RESEND_FROM_EMAIL,
@@ -76,3 +89,6 @@ export function getEmailEnv() {
     fromName: env.RESEND_FROM_NAME
   };
 }
+
+// Fail fast during startup/build when Email is explicitly enabled but incomplete.
+if (env.EMAIL_PROVIDER === "resend") getEmailEnv();

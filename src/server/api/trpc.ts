@@ -10,7 +10,7 @@
 import { initTRPC, TRPCError } from "@trpc/server";
 import { randomUUID } from "node:crypto";
 import superjson from "superjson";
-import { ZodError } from "zod";
+import { z, ZodError } from "zod";
 
 import { auth } from "@/auth";
 import { db } from "@/server/db";
@@ -151,3 +151,44 @@ export const adminProcedure = protectedProcedure.use(({ ctx, next }) => {
   }
   return next({ ctx });
 });
+
+const organizationScope = z.object({ organizationId: z.string().min(1) });
+
+/**
+ * Requires an explicit organization id and verifies membership before the
+ * procedure can access organization-scoped data. Never infer this boundary
+ * from a client-controlled active organization cookie.
+ */
+export const organizationProcedure = protectedProcedure.use(
+  async ({ ctx, next, getRawInput }) => {
+    const parsed = organizationScope.safeParse(await getRawInput());
+    if (!parsed.success) {
+      throw new TRPCError({
+        code: "BAD_REQUEST",
+        message: "L'organisation est requise."
+      });
+    }
+
+    const member = await ctx.db.member.findUnique({
+      where: {
+        organizationId_userId: {
+          organizationId: parsed.data.organizationId,
+          userId: ctx.session.user.id
+        }
+      }
+    });
+    if (!member) throw new TRPCError({ code: "FORBIDDEN" });
+
+    return next({ ctx: { ...ctx, member } });
+  }
+);
+
+export const organizationManagerProcedure = organizationProcedure.use(
+  ({ ctx, next }) => {
+    const roles = ctx.member.role.split(",").map((role) => role.trim());
+    if (!roles.some((role) => role === "owner" || role === "admin")) {
+      throw new TRPCError({ code: "FORBIDDEN" });
+    }
+    return next({ ctx });
+  }
+);

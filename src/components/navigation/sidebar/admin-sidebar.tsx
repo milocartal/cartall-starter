@@ -2,12 +2,19 @@
 import type { Session } from "@/auth-client";
 import { NavbarBase } from "./base";
 import type { ExclusiveNavLink } from "./type";
-import { FileSearch, LayoutDashboard, PanelTop, Users } from "lucide-react";
+import {
+  Building2,
+  FileSearch,
+  LayoutDashboard,
+  PanelTop,
+  Users
+} from "lucide-react";
 
 const links: ExclusiveNavLink[][] = [
   [
     { title: "Overview", href: "/admin", icon: LayoutDashboard },
-    { title: "Utilisateurs", href: "/admin/users", icon: Users }
+    { title: "Utilisateurs", href: "/admin/users", icon: Users },
+    { title: "Organisations", href: "/admin/organizations", icon: Building2 }
   ],
   [{ title: "Journal", href: "/admin/audit-logs", icon: FileSearch }],
   [{ title: "Application", href: "/app", icon: PanelTop }]

@@ -1,11 +1,19 @@
 import { createAuthClient } from "better-auth/client";
 import type { auth } from "@/auth";
-import { adminClient, inferAdditionalFields } from "better-auth/client/plugins";
+import {
+  adminClient,
+  inferAdditionalFields,
+  organizationClient
+} from "better-auth/client/plugins";
 import { env } from "@/env";
 
 export const authClient = createAuthClient({
   baseURL: env.NEXT_PUBLIC_APP_URL,
-  plugins: [adminClient(), inferAdditionalFields<typeof auth>()]
+  plugins: [
+    adminClient(),
+    organizationClient({ teams: { enabled: true } }),
+    inferAdditionalFields<typeof auth>()
+  ]
 });
 
 export type Session = typeof authClient.$Infer.Session;
@@ -48,12 +56,14 @@ export async function signUpEmail({
   name,
   email,
   password,
-  image
+  image,
+  invitationId
 }: {
   name: string;
   email: string;
   password: string;
   image?: string;
+  invitationId?: string;
 }) {
   const result = await authClient.signUp.email(
     {
@@ -64,6 +74,7 @@ export async function signUpEmail({
       callbackURL: `/login`
     },
     {
+      headers: invitationId ? { "x-invitation-id": invitationId } : undefined,
       onError: (ctx) => {
         // Handle the error
         if (ctx.error.status === 403) {
@@ -100,17 +111,19 @@ export async function signUpEmail({
 export async function signInEmail({
   email,
   password,
-  rememberMe = false
+  rememberMe = false,
+  callbackURL = "/app"
 }: {
   email: string;
   password: string;
   rememberMe?: boolean;
+  callbackURL?: string;
 }) {
   const result = await authClient.signIn.email({
     email,
     password,
     rememberMe,
-    callbackURL: `/app`
+    callbackURL
   });
 
   return result;

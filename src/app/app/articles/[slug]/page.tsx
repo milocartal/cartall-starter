@@ -1,5 +1,5 @@
 import { HydrateClient, api } from "@/trpc/server";
-import { DisplayArticle } from "@/components/article/display";
+import { DisplayArticle } from "@/modules/articles/components/display-article";
 import { notFound } from "next/navigation";
 import { Header } from "@/components/navigation";
 

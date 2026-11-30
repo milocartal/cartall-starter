@@ -1,24 +1,22 @@
 import "server-only";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { betterAuth } from "better-auth";
-import { admin } from "better-auth/plugins";
+import { APIError } from "better-auth/api";
+import { admin, organization } from "better-auth/plugins";
 import { headers } from "next/headers";
+import { z } from "zod";
 import { appConfig } from "@/config/app";
 import { env } from "@/env";
 import { sendAuthActionEmail } from "@/modules/email/server/send-auth-action-email";
+import {
+  afterAuthRequest,
+  beforeAuthRequest,
+  preventUserDeletionWithArticles
+} from "@/modules/auth/server/auth-governance";
 import { db } from "@/server/db";
 import { logger } from "@/server/logger";
 
 const emailEnabled = env.EMAIL_PROVIDER === "resend";
-
-function queueAuthEmail(input: Parameters<typeof sendAuthActionEmail>[0]) {
-  void sendAuthActionEmail(input).catch((error: unknown) => {
-    logger.error(
-      { errorType: error instanceof Error ? error.name : "UnknownError" },
-      "Authentication email delivery failed"
-    );
-  });
-}
 
 export const auth = betterAuth({
   appName: appConfig.name,
@@ -26,8 +24,17 @@ export const auth = betterAuth({
   baseURL: env.BETTER_AUTH_URL,
   trustedOrigins: [env.APP_URL],
   database: prismaAdapter(db, { provider: "postgresql" }),
+  advanced: {
+    ipAddress: {
+      ipAddressHeaders: ["x-forwarded-for"],
+      trustedProxies: env.AUTH_TRUSTED_PROXY_IPS?.split(",")
+        .map((value) => value.trim())
+        .filter(Boolean)
+    }
+  },
   rateLimit: {
     enabled: true,
+    storage: "database",
     window: 60,
     max: 100,
     customRules: {
@@ -42,7 +49,7 @@ export const auth = betterAuth({
   },
   emailAndPassword: {
     enabled: true,
-    disableSignUp: env.AUTH_REGISTRATION !== "public",
+    disableSignUp: env.AUTH_REGISTRATION === "disabled",
     minPasswordLength: 12,
     maxPasswordLength: 128,
     revokeSessionsOnPasswordReset: true,
@@ -59,7 +66,7 @@ export const auth = betterAuth({
     }),
     sendResetPassword: emailEnabled
       ? async ({ user, token }) => {
-          queueAuthEmail({
+          await sendAuthActionEmail({
             to: user.email,
             subject: `Réinitialisez votre mot de passe — ${appConfig.name}`,
             heading: "Réinitialisation du mot de passe",
@@ -80,7 +87,7 @@ export const auth = betterAuth({
         sendOnSignIn: true,
         expiresIn: 3600,
         sendVerificationEmail: async ({ user, token }) => {
-          queueAuthEmail({
+          await sendAuthActionEmail({
             to: user.email,
             subject: `Vérifiez votre adresse email — ${appConfig.name}`,
             heading: "Vérification de votre adresse email",
@@ -92,11 +99,23 @@ export const auth = betterAuth({
       }
     : undefined,
   user: {
+    additionalFields: {
+      theme: {
+        type: "string",
+        defaultValue: "system",
+        validator: { input: z.enum(["light", "dark", "system"]) }
+      },
+      locale: {
+        type: "string",
+        defaultValue: "fr-FR",
+        validator: { input: z.enum(["fr-FR", "en-US"]) }
+      }
+    },
     changeEmail: {
       enabled: emailEnabled,
       sendChangeEmailConfirmation: emailEnabled
         ? async ({ user, newEmail, url }) => {
-            queueAuthEmail({
+            await sendAuthActionEmail({
               to: user.email,
               subject: `Confirmez le changement d'adresse — ${appConfig.name}`,
               heading: "Changement d'adresse email",
@@ -109,7 +128,56 @@ export const auth = betterAuth({
     },
     deleteUser: { enabled: true }
   },
-  plugins: [admin()]
+  databaseHooks: {
+    user: {
+      delete: {
+        before: async (user) => preventUserDeletionWithArticles(user.id)
+      }
+    }
+  },
+  hooks: {
+    before: beforeAuthRequest,
+    after: afterAuthRequest
+  },
+  plugins: [
+    admin(),
+    organization({
+      organizationLimit: 20,
+      membershipLimit: 250,
+      invitationLimit: 100,
+      invitationExpiresIn: 60 * 60 * 24 * 7,
+      requireEmailVerificationOnInvitation: emailEnabled,
+      teams: {
+        enabled: true,
+        maximumTeams: 50,
+        maximumMembersPerTeam: 250
+      },
+      organizationHooks: {
+        beforeCreateInvitation: async () => {
+          if (!emailEnabled) {
+            throw APIError.from("BAD_REQUEST", {
+              code: "EMAIL_PROVIDER_REQUIRED",
+              message:
+                "Activez le fournisseur email pour envoyer une invitation."
+            });
+          }
+        }
+      },
+      sendInvitationEmail: emailEnabled
+        ? async ({ invitation, organization: invitedOrganization }) => {
+            await sendAuthActionEmail({
+              to: invitation.email,
+              subject: `Invitation à rejoindre ${invitedOrganization.name} — ${appConfig.name}`,
+              heading: `Rejoignez ${invitedOrganization.name}`,
+              message:
+                "Vous avez été invité à rejoindre cette organisation. Cette invitation expire dans 7 jours.",
+              actionLabel: "Accepter l'invitation",
+              actionUrl: `${env.APP_URL}/accept-invitation/${encodeURIComponent(invitation.id)}`
+            });
+          }
+        : undefined
+    })
+  ]
 });
 
 export async function getSession() {

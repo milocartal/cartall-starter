@@ -1,7 +1,6 @@
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { auth } from "@/auth";
-import { writeAuditLog } from "@/modules/audit/server/audit.service";
 import { adminProcedure, createTRPCRouter } from "@/server/api/trpc";
 
 const userIdInput = z.object({ userId: z.string().min(1).max(200) });
@@ -29,25 +28,12 @@ export const adminRouter = createTRPCRouter({
         },
         headers: ctx.headers
       });
-      await writeAuditLog({
-        actorId: ctx.session.user.id,
-        action: "user.ban",
-        resourceType: "user",
-        resourceId: input.userId,
-        metadata: { expiresInSeconds: input.expiresInSeconds ?? null }
-      });
       return { success: true };
     }),
   unbanUser: adminProcedure
     .input(userIdInput)
     .mutation(async ({ ctx, input }) => {
       await auth.api.unbanUser({ body: input, headers: ctx.headers });
-      await writeAuditLog({
-        actorId: ctx.session.user.id,
-        action: "user.unban",
-        resourceType: "user",
-        resourceId: input.userId
-      });
       return { success: true };
     }),
   setRole: adminProcedure
@@ -61,25 +47,12 @@ export const adminRouter = createTRPCRouter({
         });
       }
       await auth.api.setRole({ body: input, headers: ctx.headers });
-      await writeAuditLog({
-        actorId: ctx.session.user.id,
-        action: "user.role.update",
-        resourceType: "user",
-        resourceId: input.userId,
-        metadata: { role: input.role }
-      });
       return { success: true };
     }),
   revokeSessions: adminProcedure
     .input(userIdInput)
     .mutation(async ({ ctx, input }) => {
       await auth.api.revokeUserSessions({ body: input, headers: ctx.headers });
-      await writeAuditLog({
-        actorId: ctx.session.user.id,
-        action: "user.sessions.revoke",
-        resourceType: "user",
-        resourceId: input.userId
-      });
       return { success: true };
     })
 });

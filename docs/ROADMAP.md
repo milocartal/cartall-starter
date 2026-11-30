@@ -2,7 +2,7 @@
 
 Légende : `[x]` vérifié, `[-]` partiel, `[ ]` non implémenté. Une case n'est cochée que si le code et sa validation existent.
 
-Dernière validation locale : 29 novembre 2026 (`pnpm check`, build, E2E, audit, schéma Prisma, Compose, images Docker et migrations sur PostgreSQL 17 isolé).
+Dernière validation locale : 30 novembre 2026 (`pnpm check`, build, smoke E2E, schéma Prisma sans dérive, 6 migrations, 12 tests d'intégration sur PostgreSQL 17 isolé et image Docker non-root opérationnelle).
 
 ## Phase 1 — Stabilisation
 
@@ -13,7 +13,8 @@ Dernière validation locale : 29 novembre 2026 (`pnpm check`, build, E2E, audit,
 - [x] Mettre Next.js à niveau vers une version corrigée et Better Auth vers 1.7 stable.
 - [x] Ajouter scripts de contrôle, tests unitaires initiaux et CI.
 - [x] Résorber les avis d'audit connus (`pnpm audit --prod` sans vulnérabilité connue).
-- [-] Migrations validées sur PostgreSQL 17 vierge et isolé ; scénario de mise à niveau avec plusieurs comptes existants à ajouter.
+- [x] Migrations et permissions validées sur PostgreSQL 17 vierge et isolé, y compris plusieurs comptes et organisations.
+- [x] Fiabiliser les emails Auth, l'audit natif Admin, la suppression avec ressources, les URL Docker/Coolify, Resend et le rate limiting partagé.
 
 Critères : génération Prisma, lint, typecheck, tests et build réussis ; audit documenté.
 
@@ -23,26 +24,26 @@ Critères : génération Prisma, lint, typecheck, tests et build réussis ; audi
 - [x] Séparer validation client/serveur des variables et rendre Email optionnel.
 - [x] Ajouter logs structurés expurgés et identifiants de requête tRPC.
 - [x] Standardiser `publicProcedure`, `protectedProcedure` et `adminProcedure`.
-- [-] Modulariser Articles et Auth ; composants historiques encore dans `src/components`.
-- [ ] Ajouter `organizationProcedure` avec vérification d'appartenance.
-- [ ] Évaluer puis appliquer le schéma Prisma multifichiers avec une migration relue.
+- [x] Modulariser Articles, Auth et Editor avec frontières client, partagé et serveur explicites.
+- [x] Ajouter `organizationProcedure` avec organisation explicite et vérification d'appartenance.
+- [x] Adopter le schéma Prisma multifichiers natif sans modifier l'historique des migrations ni le schéma SQL.
 
 ## Phase 3 — Authentification
 
 - [x] Email/mot de passe, vérification optionnelle, reset et révocation après reset.
 - [x] Plugin Admin Better Auth, rôle global, bannissement natif et seed de promotion sécurisé.
-- [x] Inscription publique ou désactivée par configuration (`invitation` bloque aussi l'inscription publique en attendant le module Invitations).
-- [-] Changement d'email et suppression de compte disponibles dans l'API Better Auth, interfaces à créer.
+- [x] Inscription publique, désactivée ou limitée à une invitation valide par configuration.
+- [x] Settings complet : profil, nom, email, mot de passe, sessions, préférences, sécurité et suppression contrôlée.
 - [x] Dashboard admin, utilisateurs paginés/recherchables, rôles, bannissement et révocation de sessions.
-- [ ] Profil complet, avatar, sessions actives et révocation depuis l'interface.
+- [-] Profil et sessions complets ; contrat avatar prêt, upload différé jusqu'au module Storage.
 - [ ] 2FA, codes de récupération, OAuth configurable et passkeys évaluées.
-- [ ] Organizations, invitations, équipes et isolation multi-tenant.
-- [ ] Consultation des organisations dans l'administration après implémentation du module.
+- [x] Organizations, invitations email, rôles, équipes et isolation multi-tenant.
+- [x] Consultation des organisations, membres et équipes dans l'administration globale.
 
 ## Phase 4 — Interface
 
 - [x] Route publique paginée des articles et route publique par slug.
-- [-] Layouts public/auth/dashboard existants ; settings et admin à structurer.
+- [x] Layouts public/auth/dashboard, espace Settings et administration structurés.
 - [ ] Configuration de navigation centralisée et guards d'affichage.
 - [ ] Composants de haut niveau et galerie de démonstration.
 - [ ] DataTable serveur, URL state, export CSV et préférences.
@@ -62,13 +63,13 @@ Critères : génération Prisma, lint, typecheck, tests et build réussis ; audi
 - [x] PostgreSQL local via Compose ; services optionnels non imposés.
 - [x] GitHub Actions et Renovate sans auto-merge.
 - [x] Vitest et Playwright configurés avec smoke test de santé.
-- [ ] Parcours E2E auth, organisations, admin et Articles sur base isolée.
+- [-] Tests PostgreSQL Auth/Admin/permissions/Articles/Organizations ajoutés ; parcours navigateur complets à ajouter.
 - [-] Images Docker `runner` et `migration` validées ; documentation Coolify de Garage/Puppeteer à ajouter après leur implémentation.
 
 ## Phase 7 — Finalisation
 
 - [x] README, conventions agents et documentation de base réécrits selon l'état réel.
-- [ ] Documentation de chaque module optionnel après implémentation réelle.
+- [-] Documentation des modules implémentés ajoutée ; Storage, Billing et PDF restent à documenter après leur implémentation.
 - [ ] Analyse des dépendances inutilisées et suppression du code historique.
-- [ ] Revue sécurité finale et tests multi-utilisateurs/multi-tenant.
+- [-] Tests multi-utilisateurs/multi-tenant ajoutés ; revue sécurité finale à réaliser après les modules restants.
 - [ ] Cartographie des fichiers à assembler par le futur CLI (sans développer le CLI).

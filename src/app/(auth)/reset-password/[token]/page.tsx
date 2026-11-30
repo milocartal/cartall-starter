@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { ResetPasswordForm } from "@/components/auth";
+import { ResetPasswordForm } from "@/modules/auth/components/reset-password-form";
 import { getSession } from "@/auth";
 
 export const metadata: Metadata = {

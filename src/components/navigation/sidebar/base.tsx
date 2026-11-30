@@ -39,12 +39,14 @@ interface NavbarBaseProps {
   readonly session: Session | null;
   readonly links: ExclusiveNavLink[][];
   readonly basePage?: string;
+  readonly footerContent?: React.ReactNode;
 }
 
 export const NavbarBase: React.FC<NavbarBaseProps> = ({
   session,
   links,
-  basePage
+  basePage,
+  footerContent
 }) => {
   const { open, isMobile, setOpenMobile } = useSidebar();
 
@@ -82,6 +84,7 @@ export const NavbarBase: React.FC<NavbarBaseProps> = ({
       </SidebarContent>
 
       <SidebarFooter>
+        {footerContent}
         <SidebarUserNav session={session} />
       </SidebarFooter>
       <SidebarRail />

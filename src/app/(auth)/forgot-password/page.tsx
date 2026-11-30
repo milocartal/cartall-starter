@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { ForgotPasswordForm } from "@/components/auth";
+import { ForgotPasswordForm } from "@/modules/auth/components/forgot-password-form";
 import { Footer } from "@/components/navigation/footer";
 import { getSession } from "@/auth";
 

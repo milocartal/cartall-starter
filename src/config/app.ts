@@ -20,7 +20,7 @@ export const appConfig = {
   features: {
     articles: true,
     email: true,
-    organizations: false,
+    organizations: true,
     storage: false,
     billing: false,
     pdf: false

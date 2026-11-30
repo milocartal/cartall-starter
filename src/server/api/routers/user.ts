@@ -12,6 +12,8 @@ const safeUserFields = {
   emailVerified: true,
   image: true,
   role: true,
+  theme: true,
+  locale: true,
   banned: true,
   banReason: true,
   banExpires: true,

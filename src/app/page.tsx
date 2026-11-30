@@ -6,7 +6,7 @@ import { api } from "@/trpc/server";
 import { Badge } from "@/components/ui/badge";
 import { Calendar, User } from "lucide-react";
 import { makeExcerpt } from "@/lib/utils";
-import { ArticleWithAuthor } from "@/lib/models/Article";
+import type { ArticleWithAuthor } from "@/modules/articles/types";
 import { appConfig } from "@/config/app";
 
 /**

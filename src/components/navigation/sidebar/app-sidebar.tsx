@@ -2,8 +2,15 @@
 import type { Session } from "@/auth-client";
 import { NavbarBase } from "./base";
 import type { ExclusiveNavLink } from "./type";
-import { BookOpen, LayoutDashboard, PanelTop, ShieldCheck } from "lucide-react";
+import {
+  BookOpen,
+  LayoutDashboard,
+  PanelTop,
+  Settings,
+  ShieldCheck
+} from "lucide-react";
 import { isGlobalAdmin } from "@/modules/auth/permissions";
+import { OrganizationSwitcher } from "@/modules/organizations/components/organization-switcher";
 
 /**
  * Configuration des liens de navigation pour la sidebar de l'application.
@@ -22,7 +29,9 @@ export const AppNavbar = ({ session }: AppNavbarProps) => {
         icon: LayoutDashboard,
         alwaysInActive: true
       },
-      { title: "Articles", href: "/app/articles", icon: BookOpen }
+      { title: "Articles", href: "/app/articles", icon: BookOpen },
+      { title: "Organisations", href: "/app/organizations", icon: PanelTop },
+      { title: "Paramètres", href: "/app/settings", icon: Settings }
     ],
     ...(isGlobalAdmin(session?.user.role)
       ? [[{ title: "Administration", href: "/admin", icon: ShieldCheck }]]
@@ -36,5 +45,12 @@ export const AppNavbar = ({ session }: AppNavbarProps) => {
       }
     ]
   ];
-  return <NavbarBase links={links} session={session} basePage="/app" />;
+  return (
+    <NavbarBase
+      links={links}
+      session={session}
+      basePage="/app"
+      footerContent={<OrganizationSwitcher />}
+    />
+  );
 };

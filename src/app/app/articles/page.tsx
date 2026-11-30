@@ -1,5 +1,5 @@
 import { HydrateClient, api } from "@/trpc/server";
-import { DataTableArticle } from "@/components/article/datatable";
+import { DataTableArticle } from "@/modules/articles/components/article-data-table";
 import { Header } from "@/components/navigation";
 import { Link } from "@/components/ui/link";
 

@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { DisplayArticle } from "@/components/article/display";
+import { DisplayArticle } from "@/modules/articles/components/display-article";
 import { api } from "@/trpc/server";
 
 export default async function PublicArticlePage({

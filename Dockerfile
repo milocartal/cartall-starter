@@ -14,20 +14,20 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
 
 FROM base AS builder
+ARG NEXT_PUBLIC_APP_URL=http://localhost:3000
+ENV NEXT_PUBLIC_APP_URL=${NEXT_PUBLIC_APP_URL}
 COPY --from=dependencies /app/node_modules ./node_modules
 COPY . .
 RUN DATABASE_URL=postgresql://build:build@127.0.0.1:5432/build \
   BETTER_AUTH_SECRET=build-only-placeholder-at-least-32-characters \
   BETTER_AUTH_URL=http://localhost:3000 \
   APP_URL=http://localhost:3000 \
-  NEXT_PUBLIC_APP_URL=http://localhost:3000 \
   EMAIL_PROVIDER=disabled \
   pnpm db:generate \
   && DATABASE_URL=postgresql://build:build@127.0.0.1:5432/build \
   BETTER_AUTH_SECRET=build-only-placeholder-at-least-32-characters \
   BETTER_AUTH_URL=http://localhost:3000 \
   APP_URL=http://localhost:3000 \
-  NEXT_PUBLIC_APP_URL=http://localhost:3000 \
   EMAIL_PROVIDER=disabled \
   pnpm build
 

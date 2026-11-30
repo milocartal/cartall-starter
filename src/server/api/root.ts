@@ -3,6 +3,7 @@ import { articleRouter } from "@/server/api/routers/article";
 import { userRouter } from "@/server/api/routers/user";
 import { auditRouter } from "@/server/api/routers/audit";
 import { adminRouter } from "@/server/api/routers/admin";
+import { organizationRouter } from "@/server/api/routers/organization";
 
 /**
  * This is the primary router for your server.
@@ -13,6 +14,7 @@ export const appRouter = createTRPCRouter({
   article: articleRouter,
   admin: adminRouter,
   audit: auditRouter,
+  organization: organizationRouter,
   user: userRouter
 });
 

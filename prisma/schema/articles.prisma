@@ -1,0 +1,29 @@
+enum Visibility {
+  DRAFT
+  PUBLISHED
+  HIDDEN
+  ARCHIVED
+}
+
+model Article {
+  id          String     @id @default(cuid())
+  title       String
+  slug        String     @unique
+  status      Visibility @default(DRAFT)
+  publishedAt DateTime?
+
+  bodyTxt  String?
+  bodyHtml String?
+  bodyJson String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  author   User   @relation(fields: [authorId], references: [id])
+  authorId String
+
+  @@index([title])
+  @@index([authorId, createdAt])
+  @@index([status, publishedAt])
+  @@map("article")
+}
