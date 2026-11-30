@@ -8,6 +8,9 @@ import { SecuritySettings } from "@/modules/auth/components/security-settings";
 import { SessionsSettings } from "@/modules/auth/components/sessions-settings";
 import { db } from "@/server/db";
 import { env } from "@/env";
+import { findSoleOwnedOrganizations } from "@/modules/organizations/server/organization.service";
+import { PageContainer, PageHeader } from "@/components/design-system";
+import { Header } from "@/components/navigation";
 
 export const metadata: Metadata = { title: "Paramètres" };
 
@@ -15,7 +18,7 @@ export default async function SettingsPage() {
   const session = await getSession();
   if (!session) unauthorized();
 
-  const [user, articleCount] = await Promise.all([
+  const [user, articleCount, soleOwnedOrganizations] = await Promise.all([
     db.user.findUniqueOrThrow({
       where: { id: session.user.id },
       select: {
@@ -26,7 +29,8 @@ export default async function SettingsPage() {
         locale: true
       }
     }),
-    db.article.count({ where: { authorId: session.user.id } })
+    db.article.count({ where: { authorId: session.user.id } }),
+    findSoleOwnedOrganizations(session.user.id)
   ]);
 
   const theme =
@@ -34,26 +38,31 @@ export default async function SettingsPage() {
   const locale = user.locale === "en-US" ? "en-US" : "fr-FR";
 
   return (
-    <main className="mx-auto w-full max-w-5xl space-y-8 p-6 md:p-10">
-      <header className="space-y-2">
-        <h1 className="text-3xl font-bold tracking-tight">Paramètres</h1>
-        <p className="text-muted-foreground">
-          Gérez votre profil, votre sécurité et vos préférences.
-        </p>
-      </header>
-
-      <div className="grid gap-6">
-        <ProfileSettings
-          name={user.name}
-          email={user.email}
-          image={user.image}
-          emailChangeEnabled={env.EMAIL_PROVIDER === "resend"}
+    <>
+      <Header title="Paramètres" />
+      <PageContainer className="max-w-5xl">
+        <PageHeader
+          title="Paramètres"
+          description="Gérez votre profil, votre sécurité et vos préférences."
         />
-        <SecuritySettings />
-        <SessionsSettings currentSessionId={session.session.id} />
-        <PreferencesSettings initialTheme={theme} initialLocale={locale} />
-        <DeleteAccountSettings articleCount={articleCount} />
-      </div>
-    </main>
+
+        <div className="grid gap-6">
+          <ProfileSettings
+            name={user.name}
+            email={user.email}
+            image={user.image}
+            emailChangeEnabled={env.EMAIL_PROVIDER === "resend"}
+            storageEnabled={env.STORAGE_PROVIDER === "s3"}
+          />
+          <SecuritySettings />
+          <SessionsSettings currentSessionId={session.session.id} />
+          <PreferencesSettings initialTheme={theme} initialLocale={locale} />
+          <DeleteAccountSettings
+            articleCount={articleCount}
+            soleOwnedOrganizations={soleOwnedOrganizations}
+          />
+        </div>
+      </PageContainer>
+    </>
   );
 }

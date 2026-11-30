@@ -8,11 +8,25 @@ import {
 import {
   type Column,
   type ColumnDef,
-  type Table as DataTable,
+  type PaginationState,
+  type Row,
+  type RowSelectionState,
+  type SortingState,
+  type Table as TanStackTable,
+  type VisibilityState,
+  functionalUpdate,
   flexRender
 } from "@tanstack/react-table";
-import { ArrowUpIcon, CheckIcon, ChevronDown } from "lucide-react";
-import React, { Fragment } from "react";
+import {
+  getCoreRowModel,
+  getFilteredRowModel,
+  getPaginationRowModel,
+  getSortedRowModel,
+  useReactTable
+} from "@tanstack/react-table";
+import { ArrowUpIcon, CheckIcon, ChevronDown, Download } from "lucide-react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import React, { Fragment, useEffect, useState, useTransition } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -60,6 +74,7 @@ import {
   TooltipTrigger
 } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
+import { SearchInput } from "@/components/design-system/form-controls";
 
 /**
  * Props pour le composant DataTableColumnHeader.
@@ -122,7 +137,7 @@ export function DataTableColumnHeader<TData, TValue>({
         <div className={cn("flex items-center space-x-2", className)}>
           <Button
             className="data-[state=open]:bg-accent -ml-3 h-8 text-sm"
-            onClick={() => column.toggleSorting(undefined, true)}
+            onClick={() => column.toggleSorting()}
             size="sm"
             variant="ghost"
           >
@@ -152,7 +167,7 @@ export function DataTableColumnHeader<TData, TValue>({
  */
 interface DataTableProps<TData> {
   /** Instance de table TanStack avec les données et la configuration */
-  table: DataTable<TData>;
+  table: TanStackTable<TData>;
   /** Définition des colonnes du tableau */
   columns: ColumnDef<TData>[];
   /** Éléments React à afficher au-dessus du tableau (ex: filtres, actions) */
@@ -165,6 +180,7 @@ interface DataTableProps<TData> {
   empty?: React.ReactNode;
   /** Callback appelé lors du changement de taille de page */
   onPageSizeChange?: (size: number) => void;
+  loading?: boolean;
 }
 
 /**
@@ -201,11 +217,18 @@ export function DataTableBase<TData>({
   pagination = true,
   selection,
   empty,
-  onPageSizeChange
+  onPageSizeChange,
+  loading = false
 }: DataTableProps<TData>) {
   return (
     <TooltipProvider>
-      <div className="w-full pb-4">
+      <div
+        className={cn(
+          "w-full pb-4 transition-opacity",
+          loading && "opacity-60"
+        )}
+        aria-busy={loading}
+      >
         <div className="flex flex-col items-center gap-4 py-4 xl:flex-row">
           {children}
 
@@ -241,7 +264,7 @@ export function DataTableBase<TData>({
         </div>
         <React.Suspense fallback={<Skeleton className="h-48 w-full" />}>
           <div className="rounded-md border">
-            <Table className="rounded-md bg-white">
+            <Table className="bg-background rounded-md">
               <TableHeader>
                 {table.getHeaderGroups().map((headerGroup) => (
                   <TableRow key={headerGroup.id}>
@@ -324,7 +347,7 @@ export function DataTableBase<TData>({
                   }}
                   value={`${table.getState().pagination.pageSize}`}
                 >
-                  <SelectTrigger className="h-8 w-17.5 bg-white">
+                  <SelectTrigger className="bg-background h-8 w-17.5">
                     <SelectValue
                       placeholder={table.getState().pagination.pageSize}
                     />
@@ -532,5 +555,282 @@ export function DataTableFacetedFilter<TData, TValue>({
         </Command>
       </PopoverContent>
     </Popover>
+  );
+}
+
+interface GenericDataTableProps<TData> {
+  data: TData[];
+  columns: ColumnDef<TData>[];
+  getRowId: (row: TData) => string;
+  searchColumn?: string;
+  searchPlaceholder?: string;
+  initialSearch?: string;
+  initialPage?: number;
+  initialPageSize?: number;
+  initialSorting?: SortingState;
+  pageCount?: number;
+  rowCount?: number;
+  serverSide?: boolean;
+  syncUrl?: boolean;
+  loading?: boolean;
+  enableSelection?: boolean;
+  toolbarActions?: React.ReactNode;
+  bulkActions?: (rows: Row<TData>[]) => React.ReactNode;
+  empty?: React.ReactNode;
+  exportFileName?: string;
+  preferenceKey?: string;
+  filters?: Array<{
+    key: string;
+    label: string;
+    value?: string;
+    options: Array<{ label: string; value: string }>;
+  }>;
+}
+
+const emptySorting: SortingState = [];
+
+function csvValue(value: unknown) {
+  const normalized =
+    value instanceof Date
+      ? value.toISOString()
+      : typeof value === "object" && value !== null
+        ? JSON.stringify(value)
+        : String(value ?? "");
+  return `"${normalized.replaceAll('"', '""')}"`;
+}
+
+export function DataTable<TData>({
+  data,
+  columns,
+  getRowId,
+  searchColumn,
+  searchPlaceholder = "Rechercher…",
+  initialSearch = "",
+  initialPage = 1,
+  initialPageSize = 20,
+  initialSorting = emptySorting,
+  pageCount,
+  rowCount,
+  serverSide = false,
+  syncUrl = false,
+  loading = false,
+  enableSelection = false,
+  toolbarActions,
+  bulkActions,
+  empty,
+  exportFileName = "export.csv",
+  preferenceKey,
+  filters = []
+}: GenericDataTableProps<TData>) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const [isNavigating, startTransition] = useTransition();
+  const [search, setSearch] = useState(initialSearch);
+  const [sorting, setSorting] = useState<SortingState>(initialSorting);
+  const [pagination, setPagination] = useState<PaginationState>({
+    pageIndex: initialPage - 1,
+    pageSize: initialPageSize
+  });
+  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
+  const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
+
+  useEffect(() => {
+    if (!preferenceKey) return;
+    const stored = window.localStorage.getItem(`datatable:${preferenceKey}`);
+    if (!stored) return;
+    try {
+      const preference = JSON.parse(stored) as {
+        columnVisibility?: VisibilityState;
+        pageSize?: number;
+      };
+      if (preference.columnVisibility) {
+        setColumnVisibility(preference.columnVisibility);
+      }
+      if (!serverSide && preference.pageSize) {
+        setPagination((current) => ({
+          ...current,
+          pageSize: preference.pageSize ?? current.pageSize
+        }));
+      }
+    } catch {
+      window.localStorage.removeItem(`datatable:${preferenceKey}`);
+    }
+  }, [preferenceKey, serverSide]);
+
+  useEffect(() => {
+    if (!preferenceKey) return;
+    window.localStorage.setItem(
+      `datatable:${preferenceKey}`,
+      JSON.stringify({ columnVisibility, pageSize: pagination.pageSize })
+    );
+  }, [columnVisibility, pagination.pageSize, preferenceKey]);
+
+  useEffect(() => {
+    setSearch(initialSearch);
+  }, [initialSearch]);
+
+  useEffect(() => {
+    setPagination({ pageIndex: initialPage - 1, pageSize: initialPageSize });
+  }, [initialPage, initialPageSize]);
+
+  useEffect(() => {
+    setSorting(initialSorting);
+  }, [initialSorting]);
+
+  function navigate(updates: Record<string, string | undefined>) {
+    if (!syncUrl) return;
+    const params = new URLSearchParams(searchParams.toString());
+    for (const [key, value] of Object.entries(updates)) {
+      if (value) params.set(key, value);
+      else params.delete(key);
+    }
+    startTransition(() => router.push(`${pathname}?${params.toString()}`));
+  }
+
+  // TanStack Table intentionally exposes mutable callback APIs; React Compiler skips this hook.
+  // eslint-disable-next-line react-hooks/incompatible-library
+  const table = useReactTable({
+    data,
+    columns,
+    getRowId,
+    state: {
+      sorting,
+      pagination,
+      columnVisibility,
+      rowSelection,
+      ...(searchColumn && !serverSide
+        ? {
+            columnFilters: [{ id: searchColumn, value: search }]
+          }
+        : {})
+    },
+    enableRowSelection: enableSelection,
+    onRowSelectionChange: setRowSelection,
+    onColumnVisibilityChange: setColumnVisibility,
+    onSortingChange: (updater) => {
+      const next = functionalUpdate(updater, sorting);
+      setSorting(next);
+      if (serverSide) {
+        navigate({
+          page: "1",
+          sort: next[0]?.id,
+          order: next[0] ? (next[0].desc ? "desc" : "asc") : undefined
+        });
+      }
+    },
+    onPaginationChange: (updater) => {
+      const next = functionalUpdate(updater, pagination);
+      setPagination(next);
+      if (serverSide) {
+        navigate({
+          page: String(next.pageIndex + 1),
+          pageSize: String(next.pageSize)
+        });
+      }
+    },
+    manualPagination: serverSide,
+    manualSorting: serverSide,
+    pageCount: serverSide ? pageCount : undefined,
+    rowCount,
+    getCoreRowModel: getCoreRowModel(),
+    getFilteredRowModel: serverSide ? undefined : getFilteredRowModel(),
+    getSortedRowModel: serverSide ? undefined : getSortedRowModel(),
+    getPaginationRowModel: serverSide ? undefined : getPaginationRowModel()
+  });
+
+  function exportCsv() {
+    const rows = table.getSelectedRowModel().rows.length
+      ? table.getSelectedRowModel().rows
+      : table.getRowModel().rows;
+    const visibleColumns = table
+      .getVisibleLeafColumns()
+      .filter((column) => column.id !== "select" && column.id !== "actions");
+    const csv = [
+      visibleColumns.map((column) => csvValue(column.id)).join(","),
+      ...rows.map((row) =>
+        visibleColumns
+          .map((column) => csvValue(row.getValue(column.id)))
+          .join(",")
+      )
+    ].join("\n");
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(
+      new Blob([`\uFEFF${csv}`], { type: "text/csv;charset=utf-8" })
+    );
+    link.download = exportFileName;
+    link.click();
+    URL.revokeObjectURL(link.href);
+  }
+
+  const selectedRows = table.getSelectedRowModel().rows;
+
+  return (
+    <DataTableBase
+      table={table}
+      columns={columns}
+      selection={enableSelection}
+      empty={empty}
+      loading={loading || isNavigating}
+    >
+      <form
+        className="flex w-full flex-col gap-2 sm:flex-row xl:w-auto"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (serverSide) navigate({ page: "1", search: search || undefined });
+        }}
+      >
+        {searchColumn ? (
+          <SearchInput
+            value={search}
+            onValueChange={setSearch}
+            onClear={() => {
+              if (serverSide) navigate({ page: "1", search: undefined });
+            }}
+            placeholder={searchPlaceholder}
+            className="w-full sm:w-80"
+          />
+        ) : null}
+        {searchColumn && serverSide ? (
+          <Button type="submit" variant="secondary" disabled={isNavigating}>
+            Rechercher
+          </Button>
+        ) : null}
+      </form>
+      {toolbarActions}
+      {filters.map((filter) => (
+        <Select
+          key={filter.key}
+          value={filter.value ?? "__all"}
+          onValueChange={(value) =>
+            navigate({
+              page: "1",
+              [filter.key]: value === "__all" ? undefined : value
+            })
+          }
+        >
+          <SelectTrigger className="w-full sm:w-52" aria-label={filter.label}>
+            <SelectValue placeholder={filter.label} />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="__all">{filter.label} : tous</SelectItem>
+            {filter.options.map((option) => (
+              <SelectItem key={option.value} value={option.value}>
+                {option.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      ))}
+      {bulkActions && selectedRows.length ? bulkActions(selectedRows) : null}
+      <Button
+        type="button"
+        variant="outline"
+        onClick={exportCsv}
+        disabled={loading || !data.length}
+      >
+        <Download /> Export CSV
+      </Button>
+    </DataTableBase>
   );
 }

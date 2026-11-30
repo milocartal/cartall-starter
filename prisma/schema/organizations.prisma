@@ -8,6 +8,9 @@ model Organization {
   members     Member[]
   invitations Invitation[]
   teams       Team[]
+  logoFileId  String?      @unique
+  logoFile    File?        @relation("OrganizationLogo", fields: [logoFileId], references: [id], onDelete: SetNull)
+  files       File[]
 
   @@map("organization")
 }

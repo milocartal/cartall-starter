@@ -7,6 +7,7 @@ export interface AdminAuditEvent {
   resourceType: string;
   resourceId?: string;
   metadata?: Prisma.InputJsonObject;
+  organizationId?: string;
 }
 
 function asRecord(value: unknown): UnknownRecord {
@@ -127,18 +128,21 @@ export function getOrganizationAuditEvent(
         action: "organization.update",
         resourceType: "organization",
         resourceId: organizationId,
+        organizationId,
         metadata: { fields: Object.keys(asRecord(body.data)).sort() }
       };
     case "/organization/delete":
       return {
         action: "organization.delete",
         resourceType: "organization",
-        resourceId: organizationId
+        resourceId: organizationId,
+        organizationId
       };
     case "/organization/invite-member":
       return {
         action: "organization.invitation.create",
         resourceType: "invitation",
+        organizationId,
         metadata: { role: stringValue(body.role) ?? null }
       };
     case "/organization/cancel-invitation":
@@ -163,28 +167,36 @@ export function getOrganizationAuditEvent(
       return {
         action: "organization.member.remove",
         resourceType: "member",
-        resourceId: stringValue(body.memberIdOrEmail)
+        resourceId: stringValue(body.memberIdOrEmail),
+        organizationId
       };
     case "/organization/update-member-role":
       return {
         action: "organization.member.role.update",
         resourceType: "member",
         resourceId: memberId,
+        organizationId,
         metadata: { role: stringValue(body.role) ?? null }
       };
     case "/organization/create-team":
-      return { action: "organization.team.create", resourceType: "team" };
+      return {
+        action: "organization.team.create",
+        resourceType: "team",
+        organizationId
+      };
     case "/organization/update-team":
       return {
         action: "organization.team.update",
         resourceType: "team",
-        resourceId: teamId
+        resourceId: teamId,
+        organizationId
       };
     case "/organization/remove-team":
       return {
         action: "organization.team.delete",
         resourceType: "team",
-        resourceId: teamId
+        resourceId: teamId,
+        organizationId
       };
     case "/organization/add-team-member":
     case "/organization/remove-team-member":
@@ -192,6 +204,7 @@ export function getOrganizationAuditEvent(
         action: path.replace("/organization/", "organization."),
         resourceType: "team-member",
         resourceId: teamId,
+        organizationId,
         metadata: { userId: stringValue(body.userId) ?? null }
       };
     default:

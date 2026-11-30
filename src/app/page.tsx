@@ -8,6 +8,7 @@ import { Calendar, User } from "lucide-react";
 import { makeExcerpt } from "@/lib/utils";
 import type { ArticleWithAuthor } from "@/modules/articles/types";
 import { appConfig } from "@/config/app";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 /**
  * Page d'accueil du site.
@@ -39,6 +40,7 @@ export default async function Home() {
             {appConfig.name}
           </h2>
           <nav className="flex gap-4">
+            <ThemeToggle persist={Boolean(session)} />
             {session ? (
               <>
                 <ShadLink href="/app" variant={"outline"}>

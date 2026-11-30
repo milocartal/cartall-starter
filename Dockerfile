@@ -36,6 +36,11 @@ COPY prisma ./prisma
 COPY prisma.config.ts package.json ./
 CMD ["pnpm", "db:deploy"]
 
+FROM dependencies AS maintenance
+COPY . .
+RUN DATABASE_URL=postgresql://build:build@127.0.0.1:5432/build pnpm db:generate
+CMD ["pnpm", "storage:cleanup"]
+
 FROM node:24-bookworm-slim AS runner
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1

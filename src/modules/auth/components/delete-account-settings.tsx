@@ -31,9 +31,11 @@ import { Input } from "@/components/ui/input";
 import { deleteAccountSchema } from "@/modules/auth/schemas";
 
 export function DeleteAccountSettings({
-  articleCount
+  articleCount,
+  soleOwnedOrganizations
 }: {
   articleCount: number;
+  soleOwnedOrganizations: Array<{ id: string; name: string }>;
 }) {
   const router = useRouter();
   const form = useForm<z.infer<typeof deleteAccountSchema>>({
@@ -66,7 +68,10 @@ export function DeleteAccountSettings({
       <CardContent>
         <AlertDialog>
           <AlertDialogTrigger asChild>
-            <Button variant="destructive" disabled={articleCount > 0}>
+            <Button
+              variant="destructive"
+              disabled={articleCount > 0 || soleOwnedOrganizations.length > 0}
+            >
               <Trash2 /> Supprimer mon compte
             </Button>
           </AlertDialogTrigger>
@@ -121,6 +126,15 @@ export function DeleteAccountSettings({
           <p className="text-destructive mt-3 text-sm">
             Suppression bloquée : votre compte possède {articleCount} article
             {articleCount > 1 ? "s" : ""}.
+          </p>
+        )}
+        {soleOwnedOrganizations.length > 0 && (
+          <p className="text-destructive mt-3 text-sm">
+            Suppression bloquée : transférez la propriété ou supprimez{" "}
+            {soleOwnedOrganizations.length > 1
+              ? "les organisations"
+              : "l'organisation"}{" "}
+            {soleOwnedOrganizations.map(({ name }) => name).join(", ")}.
           </p>
         )}
       </CardContent>

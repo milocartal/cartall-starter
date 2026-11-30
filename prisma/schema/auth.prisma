@@ -19,6 +19,9 @@ model User {
   members       Member[]
   invitations   Invitation[] @relation("InvitationInviter")
   teamMembers   TeamMember[]
+  avatarFileId  String?      @unique
+  avatarFile    File?        @relation("UserAvatar", fields: [avatarFileId], references: [id], onDelete: SetNull)
+  ownedFiles    File[]       @relation("FileOwner")
 
   @@map("user")
 }

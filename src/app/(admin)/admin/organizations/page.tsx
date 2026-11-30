@@ -1,62 +1,52 @@
-import Link from "next/link";
+import { PageContainer, PageHeader } from "@/components/design-system";
+import { Header } from "@/components/navigation";
+import { parseTablePagination, parseTableSort } from "@/lib/table-query";
+import { OrganizationsDataTable } from "@/modules/admin/components/organizations-data-table";
 import { api } from "@/trpc/server";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow
-} from "@/components/ui/table";
 
-export default async function AdminOrganizationsPage() {
-  const organizations = await api.organization.adminList({
-    page: 1,
-    pageSize: 100
+export default async function AdminOrganizationsPage({
+  searchParams
+}: {
+  searchParams: Promise<{
+    page?: string;
+    pageSize?: string;
+    search?: string;
+    sort?: string;
+    order?: string;
+  }>;
+}) {
+  const params = await searchParams;
+  const { page, pageSize } = parseTablePagination(params);
+  const { sort, order } = parseTableSort(
+    params,
+    ["name", "slug", "createdAt"] as const,
+    "createdAt"
+  );
+  const result = await api.organization.adminList({
+    page,
+    pageSize,
+    search: params.search || undefined,
+    sort,
+    order
   });
 
   return (
-    <main className="mx-auto max-w-6xl space-y-8 px-6 py-10">
-      <header className="space-y-2">
-        <h1 className="text-3xl font-bold">Organisations</h1>
-        <p className="text-muted-foreground">
-          Consultation globale uniquement ; la gestion reste déléguée aux
-          propriétaires de chaque organisation.
-        </p>
-      </header>
-      <div className="overflow-hidden rounded-lg border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Nom</TableHead>
-              <TableHead>Slug</TableHead>
-              <TableHead>Membres</TableHead>
-              <TableHead>Équipes</TableHead>
-              <TableHead>Création</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {organizations.items.map((organization) => (
-              <TableRow key={organization.id}>
-                <TableCell className="font-medium">
-                  <Link
-                    className="hover:underline"
-                    href={`/admin/organizations/${organization.id}`}
-                  >
-                    {organization.name}
-                  </Link>
-                </TableCell>
-                <TableCell>{organization.slug}</TableCell>
-                <TableCell>{organization._count.members}</TableCell>
-                <TableCell>{organization._count.teams}</TableCell>
-                <TableCell>
-                  {organization.createdAt.toLocaleDateString("fr-FR")}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </div>
-    </main>
+    <>
+      <Header title="Organisations" />
+      <PageContainer>
+        <PageHeader
+          title="Organisations"
+          description="Consultation globale ; la gestion reste déléguée aux propriétaires."
+        />
+        <OrganizationsDataTable
+          data={result.items}
+          page={result.page}
+          pageSize={result.pageSize}
+          total={result.total}
+          search={params.search}
+          sorting={[{ id: sort, desc: order === "desc" }]}
+        />
+      </PageContainer>
+    </>
   );
 }

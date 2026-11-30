@@ -6,17 +6,26 @@ import { admin, organization } from "better-auth/plugins";
 import { headers } from "next/headers";
 import { z } from "zod";
 import { appConfig } from "@/config/app";
-import { env } from "@/env";
+import { env, getEmailEnv } from "@/env";
 import { sendAuthActionEmail } from "@/modules/email/server/send-auth-action-email";
 import {
   afterAuthRequest,
   beforeAuthRequest,
-  preventUserDeletionWithArticles
+  preventUnsafeUserDeletion
 } from "@/modules/auth/server/auth-governance";
 import { db } from "@/server/db";
 import { logger } from "@/server/logger";
+import { organizationLimits } from "@/modules/organizations/config";
+import {
+  organizationAccessControl,
+  organizationRoles
+} from "@/modules/organizations/permissions";
 
 const emailEnabled = env.EMAIL_PROVIDER === "resend";
+
+// Auth is server-only: validate the complete Resend configuration here rather
+// than during evaluation of the shared environment module used by the client.
+if (emailEnabled) getEmailEnv();
 
 export const auth = betterAuth({
   appName: appConfig.name,
@@ -86,14 +95,14 @@ export const auth = betterAuth({
         sendOnSignUp: true,
         sendOnSignIn: true,
         expiresIn: 3600,
-        sendVerificationEmail: async ({ user, token }) => {
+        sendVerificationEmail: async ({ user, url }) => {
           await sendAuthActionEmail({
             to: user.email,
             subject: `Vérifiez votre adresse email — ${appConfig.name}`,
             heading: "Vérification de votre adresse email",
             message: "Confirmez votre adresse email pour activer votre compte.",
             actionLabel: "Vérifier mon email",
-            actionUrl: `${env.APP_URL}/verify-email/${encodeURIComponent(token)}`
+            actionUrl: url
           });
         }
       }
@@ -131,7 +140,7 @@ export const auth = betterAuth({
   databaseHooks: {
     user: {
       delete: {
-        before: async (user) => preventUserDeletionWithArticles(user.id)
+        before: async (user) => preventUnsafeUserDeletion(user.id)
       }
     }
   },
@@ -142,15 +151,17 @@ export const auth = betterAuth({
   plugins: [
     admin(),
     organization({
-      organizationLimit: 20,
-      membershipLimit: 250,
-      invitationLimit: 100,
-      invitationExpiresIn: 60 * 60 * 24 * 7,
+      ac: organizationAccessControl,
+      roles: organizationRoles,
+      organizationLimit: organizationLimits.organizationsPerUser,
+      membershipLimit: organizationLimits.membersPerOrganization,
+      invitationLimit: organizationLimits.pendingInvitationsPerOrganization,
+      invitationExpiresIn: organizationLimits.invitationExpiresInSeconds,
       requireEmailVerificationOnInvitation: emailEnabled,
       teams: {
         enabled: true,
-        maximumTeams: 50,
-        maximumMembersPerTeam: 250
+        maximumTeams: organizationLimits.teamsPerOrganization,
+        maximumMembersPerTeam: organizationLimits.membersPerTeam
       },
       organizationHooks: {
         beforeCreateInvitation: async () => {

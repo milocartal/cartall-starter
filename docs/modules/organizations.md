@@ -10,11 +10,15 @@ Le module Organizations repose sur le plugin Organization natif de Better Auth a
 - tRPC : `organizationProcedure` exige un `organizationId` explicite et injecte le membre vérifié.
 - Admin : consultation globale en lecture seule sous `/admin/organizations`.
 
+Les limites sont centralisées dans `src/modules/organizations/config.ts` : organisations par utilisateur, membres et invitations en attente par organisation, durée d'invitation, équipes par organisation et membres par équipe. Le contrôle d'accès natif Better Auth est étendu dans `permissions.ts` avec les ressources `workspace` et `content`, ce qui permet aux futurs modules métier d'ajouter leurs actions sans confondre rôle de plateforme et rôle d'organisation.
+
 Le sélecteur met à jour `activeOrganizationId` et dirige vers les paramètres correspondants. Ce champ de session est un confort d'interface ; les services métier doivent toujours recevoir leur organisation explicitement et vérifier l'appartenance. Les actions sensibles de l'interface utilisent `authClient.organization.*`, ce qui conserve les permissions officielles Better Auth.
+
+`organization.workspace` applique la permission de lecture avant toute requête. Les owner/admin voient les emails des membres et les invitations en attente ; un membre standard ne reçoit ni invitations ni adresse email de membre ou d'équipe. La liste des équipes reste visible aux membres, sans donnée personnelle inutile. La suppression d'un compte est refusée tant qu'il est l'unique owner d'au moins une organisation : il faut transférer la propriété, ajouter un autre owner ou supprimer l'organisation auparavant.
 
 ## Invitations et inscription
 
-Une invitation expire après sept jours. Son email pointe vers `/accept-invitation/[id]`. En mode `AUTH_REGISTRATION=invitation`, l'inscription n'est acceptée que si l'identifiant transmis correspond à une invitation en attente, non expirée et au même email. L'acceptation crée le membre et, lorsque demandé, ses associations d'équipe via Better Auth.
+Une invitation expire après sept jours. Son email pointe vers `/accept-invitation/[id]`. En mode `AUTH_REGISTRATION=invitation`, l'inscription n'est acceptée que si l'identifiant transmis correspond à une invitation en attente, non expirée et au même email. Le lien de connexion et la vérification d'email conservent l'URL de retour vers cette invitation. L'acceptation crée le membre et, lorsque demandé, ses associations d'équipe via Better Auth.
 
 ## Extraction future
 

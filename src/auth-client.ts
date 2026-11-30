@@ -6,12 +6,20 @@ import {
   organizationClient
 } from "better-auth/client/plugins";
 import { env } from "@/env";
+import {
+  organizationAccessControl,
+  organizationRoles
+} from "@/modules/organizations/permissions";
 
 export const authClient = createAuthClient({
   baseURL: env.NEXT_PUBLIC_APP_URL,
   plugins: [
     adminClient(),
-    organizationClient({ teams: { enabled: true } }),
+    organizationClient({
+      ac: organizationAccessControl,
+      roles: organizationRoles,
+      teams: { enabled: true }
+    }),
     inferAdditionalFields<typeof auth>()
   ]
 });
@@ -57,13 +65,15 @@ export async function signUpEmail({
   email,
   password,
   image,
-  invitationId
+  invitationId,
+  callbackURL = "/login"
 }: {
   name: string;
   email: string;
   password: string;
   image?: string;
   invitationId?: string;
+  callbackURL?: string;
 }) {
   const result = await authClient.signUp.email(
     {
@@ -71,7 +81,7 @@ export async function signUpEmail({
       email,
       password,
       image,
-      callbackURL: `/login`
+      callbackURL
     },
     {
       headers: invitationId ? { "x-invitation-id": invitationId } : undefined,

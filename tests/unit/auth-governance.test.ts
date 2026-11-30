@@ -53,6 +53,7 @@ describe("native organization audit events", () => {
     ).toEqual({
       action: "organization.invitation.create",
       resourceType: "invitation",
+      organizationId: "organization-1",
       metadata: { role: "member" }
     });
   });

@@ -28,18 +28,19 @@ import {
   organizationFormSchema,
   teamFormSchema
 } from "@/modules/organizations/schemas";
+import { OrganizationLogoUpload } from "@/modules/storage/components/file-upload";
 
 interface WorkspaceMember {
   id: string;
   userId: string;
   role: string;
-  user: { id: string; name: string; email: string };
+  user: { id: string; name: string; email?: string };
 }
 
 interface WorkspaceTeamMember {
   id: string;
   userId: string;
-  user: { id: string; name: string; email: string };
+  user: { id: string; name: string; email?: string };
 }
 
 interface WorkspaceTeam {
@@ -67,6 +68,7 @@ interface OrganizationWorkspaceProps {
   currentUserId: string;
   currentRole: string;
   emailEnabled: boolean;
+  storageEnabled: boolean;
 }
 
 function errorMessage(error: { message?: string } | null | undefined) {
@@ -77,7 +79,8 @@ export function OrganizationWorkspace({
   organization,
   currentUserId,
   currentRole,
-  emailEnabled
+  emailEnabled,
+  storageEnabled
 }: OrganizationWorkspaceProps) {
   const router = useRouter();
   const canManage = currentRole
@@ -239,6 +242,17 @@ export function OrganizationWorkspace({
           </CardDescription>
         </CardHeader>
         <CardContent>
+          <div className="mb-6">
+            <OrganizationLogoUpload
+              organizationId={organization.id}
+              disabled={!canManage || !storageEnabled}
+            />
+            {!storageEnabled && (
+              <p className="text-muted-foreground mt-2 text-xs">
+                Activez Storage pour importer un logo.
+              </p>
+            )}
+          </div>
           <form
             className="grid gap-4 sm:grid-cols-2"
             onSubmit={updateOrganization}
@@ -337,9 +351,11 @@ export function OrganizationWorkspace({
               >
                 <div className="min-w-52 flex-1">
                   <p className="font-medium">{member.user.name}</p>
-                  <p className="text-muted-foreground text-sm">
-                    {member.user.email}
-                  </p>
+                  {member.user.email && (
+                    <p className="text-muted-foreground text-sm">
+                      {member.user.email}
+                    </p>
+                  )}
                 </div>
                 <Badge variant="outline">{member.role}</Badge>
                 {canManage && !member.role.split(",").includes("owner") && (

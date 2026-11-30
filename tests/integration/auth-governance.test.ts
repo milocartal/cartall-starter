@@ -24,6 +24,7 @@ function authRequest(
       headers: {
         "content-type": "application/json",
         origin: "http://localhost:3000",
+        "x-forwarded-for": "127.0.0.2",
         ...(requestCookie ? { cookie: requestCookie } : {})
       },
       body: method === "GET" ? undefined : JSON.stringify(body)
@@ -64,11 +65,6 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await db.article.deleteMany({ where: { authorId: adminId } });
-  await db.auditLog.deleteMany({
-    where: {
-      OR: [{ actorId: adminId }, { resourceId: { in: [adminId, targetId] } }]
-    }
-  });
   await db.user.deleteMany({ where: { id: { in: [adminId, targetId] } } });
   await db.$disconnect();
 });

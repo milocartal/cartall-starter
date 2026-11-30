@@ -175,12 +175,78 @@ export const articleService = {
         }
       : null;
   },
-  listMine(userId: string) {
-    return db.article.findMany({
-      where: { authorId: userId },
-      orderBy: { createdAt: "desc" },
-      include: { author }
-    });
+  async listMinePage(
+    userId: string,
+    input: {
+      page: number;
+      pageSize: number;
+      search?: string;
+      status?: "DRAFT" | "PUBLISHED" | "HIDDEN" | "ARCHIVED";
+      sort: "title" | "status" | "publishedAt" | "createdAt";
+      order: "asc" | "desc";
+    }
+  ) {
+    const where = {
+      authorId: userId,
+      ...(input.search
+        ? { title: { contains: input.search, mode: "insensitive" as const } }
+        : {}),
+      ...(input.status ? { status: input.status } : {})
+    };
+    const [items, total] = await db.$transaction([
+      db.article.findMany({
+        where,
+        orderBy: [{ [input.sort]: input.order }, { id: "desc" }],
+        skip: (input.page - 1) * input.pageSize,
+        take: input.pageSize,
+        include: { author }
+      }),
+      db.article.count({ where })
+    ]);
+    return { items, total, page: input.page, pageSize: input.pageSize };
+  },
+  async mineOverview(userId: string) {
+    const now = new Date();
+    const thisMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    const lastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    const [published, drafts, publishedThisMonth, publishedLastMonth, recent] =
+      await db.$transaction([
+        db.article.count({ where: { authorId: userId, status: "PUBLISHED" } }),
+        db.article.count({ where: { authorId: userId, status: "DRAFT" } }),
+        db.article.count({
+          where: {
+            authorId: userId,
+            status: "PUBLISHED",
+            publishedAt: { gte: thisMonth }
+          }
+        }),
+        db.article.count({
+          where: {
+            authorId: userId,
+            status: "PUBLISHED",
+            publishedAt: { gte: lastMonth, lt: thisMonth }
+          }
+        }),
+        db.article.findMany({
+          where: { authorId: userId, status: "PUBLISHED" },
+          orderBy: [{ publishedAt: "desc" }, { id: "desc" }],
+          take: 5,
+          select: {
+            id: true,
+            title: true,
+            slug: true,
+            status: true,
+            publishedAt: true
+          }
+        })
+      ]);
+    return {
+      published,
+      drafts,
+      publishedThisMonth,
+      publishedLastMonth,
+      recent
+    };
   },
   async getMine(userId: string, slug: string) {
     const article = await db.article.findFirst({

@@ -70,14 +70,6 @@ afterAll(async () => {
   await db.session.deleteMany({
     where: { userId: { in: [ownerId, outsiderId, adminId] } }
   });
-  await db.auditLog.deleteMany({
-    where: {
-      OR: [
-        { actorId: { in: [ownerId, outsiderId, adminId] } },
-        { resourceId: { in: articleIds } }
-      ]
-    }
-  });
   await db.user.deleteMany({
     where: { id: { in: [ownerId, outsiderId, adminId] } }
   });
@@ -125,6 +117,32 @@ describe("PostgreSQL resource permissions", () => {
     ).resolves.toMatchObject({ id: published.id, status: "PUBLISHED" });
   });
 
+  it("paginates, searches and sorts owned articles without leaking another owner", async () => {
+    const ownerArticle = await articleService.create(ownerId, {
+      ...articleInput,
+      title: `Article integration pagination ${runId}`
+    });
+    const outsiderArticle = await articleService.create(outsiderId, {
+      ...articleInput,
+      title: `Secret outsider ${runId}`
+    });
+    articleIds.push(ownerArticle.id, outsiderArticle.id);
+
+    const result = await articleService.listMinePage(ownerId, {
+      page: 1,
+      pageSize: 1,
+      search: "Article integration",
+      sort: "title",
+      order: "asc"
+    });
+    expect(result.pageSize).toBe(1);
+    expect(result.items).toHaveLength(1);
+    expect(result.items[0]?.authorId).toBe(ownerId);
+    expect(result.items.some((item) => item.id === outsiderArticle.id)).toBe(
+      false
+    );
+  });
+
   it("rejects platform administration for a regular user", async () => {
     const regularCaller = createCaller(await createContext(outsiderId));
     await expect(regularCaller.user.list()).rejects.toMatchObject({
@@ -132,8 +150,16 @@ describe("PostgreSQL resource permissions", () => {
     });
 
     const adminCaller = createCaller(await createContext(adminId));
-    await expect(adminCaller.user.list()).resolves.toMatchObject({
-      items: expect.any(Array)
+    await expect(
+      adminCaller.user.list({
+        page: 1,
+        pageSize: 10,
+        search: "Admin",
+        sort: "name",
+        order: "asc"
+      })
+    ).resolves.toMatchObject({
+      items: [expect.objectContaining({ id: adminId })]
     });
   });
 });

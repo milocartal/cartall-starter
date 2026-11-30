@@ -29,9 +29,13 @@
     "db:deploy": "prisma migrate deploy",
     "db:studio": "prisma studio",
     "db:seed": "tsx prisma/seed.ts",
+    "audit:purge": "tsx scripts/purge-audit-logs.ts",
+    "storage:cleanup": "tsx scripts/cleanup-storage.ts",
     "email:dev": "email dev --dir src/modules/email/templates --port 3001"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1179.0",
+    "@aws-sdk/s3-request-presigner": "^3.1179.0",
     "@hookform/resolvers": "^7.0.9",
     "@lexical/code": "^0.53.0",
     "@lexical/html": "^0.53.0",
@@ -59,6 +63,7 @@
     "cmdk": "^1.1.1",
     "date-fns": "^4.4.0",
     "dotenv": "^18.0.10",
+    "file-type": "^22.3.0",
     "lexical": "^0.53.0",
     "lucide-react": "^1.84.0",
     "next": "16.4.6",

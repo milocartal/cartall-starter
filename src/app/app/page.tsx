@@ -29,39 +29,16 @@ import Link from "next/link";
 export default async function DashboardPage() {
   const session = await getSession();
 
-  // Récupérer les données réelles
-  const articles = await api.article.listMine();
-
-  // Calculer les statistiques
-  const publishedArticles = articles.filter(
-    (article) => article.status === "PUBLISHED"
-  );
-
-  // Calculer la croissance ce mois (articles publiés ce mois vs total)
-  const now = new Date();
-  const firstDayOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-
-  const articlesThisMonth = publishedArticles.filter((article) => {
-    if (!article.publishedAt) return false;
-    return new Date(article.publishedAt) >= firstDayOfMonth;
-  });
-
-  const articlesLastMonth = publishedArticles.filter((article) => {
-    if (!article.publishedAt) return false;
-    const publishDate = new Date(article.publishedAt);
-    const lastMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-    const lastMonthEnd = firstDayOfMonth;
-    return publishDate >= lastMonthStart && publishDate < lastMonthEnd;
-  });
+  const overview = await api.article.mineOverview();
 
   const growthRate =
-    articlesLastMonth.length > 0
+    overview.publishedLastMonth > 0
       ? Math.round(
-          ((articlesThisMonth.length - articlesLastMonth.length) /
-            articlesLastMonth.length) *
+          ((overview.publishedThisMonth - overview.publishedLastMonth) /
+            overview.publishedLastMonth) *
             100
         )
-      : articlesThisMonth.length > 0
+      : overview.publishedThisMonth > 0
         ? 100
         : 0;
 
@@ -69,17 +46,15 @@ export default async function DashboardPage() {
   const stats = [
     {
       title: "Articles publiés",
-      value: publishedArticles.length.toString(),
-      description: `+${articlesThisMonth.length} ce mois`,
+      value: overview.published.toString(),
+      description: `+${overview.publishedThisMonth} ce mois`,
       icon: BookOpen,
       color: "text-blue-600",
       bgColor: "bg-blue-50 dark:bg-blue-950"
     },
     {
       title: "Brouillons",
-      value: articles
-        .filter((article) => article.status === "DRAFT")
-        .length.toString(),
+      value: overview.drafts.toString(),
       description: "À finaliser",
       icon: FileText,
       color: "text-green-600",
@@ -260,48 +235,39 @@ export default async function DashboardPage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            {publishedArticles.length > 0 ? (
+            {overview.recent.length > 0 ? (
               <div className="space-y-4">
-                {publishedArticles
-                  .sort((a, b) => {
-                    if (!a.publishedAt || !b.publishedAt) return 0;
-                    return (
-                      new Date(b.publishedAt).getTime() -
-                      new Date(a.publishedAt).getTime()
-                    );
-                  })
-                  .slice(0, 5)
-                  .map((article) => (
-                    <div
-                      key={article.id}
-                      className="flex items-start gap-3 border-b pb-3 last:border-0 last:pb-0"
-                    >
-                      <div className="rounded-full bg-blue-50 p-2 dark:bg-blue-950">
-                        <BookOpen className="h-4 w-4 text-blue-600" />
-                      </div>
-                      <div className="flex-1 space-y-1">
-                        <p className="text-sm font-medium">{article.title}</p>
-                        <p className="text-muted-foreground text-xs">
-                          Publié le{" "}
-                          {article.publishedAt
-                            ? new Date(article.publishedAt).toLocaleDateString(
-                                "fr-FR",
-                                {
-                                  day: "numeric",
-                                  month: "long",
-                                  year: "numeric"
-                                }
-                              )
-                            : "Date inconnue"}
-                        </p>
-                      </div>
-                      <Badge variant="outline" className="text-xs">
-                        {article.status === "PUBLISHED"
-                          ? "Publié"
-                          : article.status}
-                      </Badge>
+                {overview.recent.map((article) => (
+                  <div
+                    key={article.id}
+                    className="flex items-start gap-3 border-b pb-3 last:border-0 last:pb-0"
+                  >
+                    <div className="rounded-full bg-blue-50 p-2 dark:bg-blue-950">
+                      <BookOpen className="h-4 w-4 text-blue-600" />
                     </div>
-                  ))}
+                    <div className="flex-1 space-y-1">
+                      <p className="text-sm font-medium">{article.title}</p>
+                      <p className="text-muted-foreground text-xs">
+                        Publié le{" "}
+                        {article.publishedAt
+                          ? new Date(article.publishedAt).toLocaleDateString(
+                              "fr-FR",
+                              {
+                                day: "numeric",
+                                month: "long",
+                                year: "numeric"
+                              }
+                            )
+                          : "Date inconnue"}
+                      </p>
+                    </div>
+                    <Badge variant="outline" className="text-xs">
+                      {article.status === "PUBLISHED"
+                        ? "Publié"
+                        : article.status}
+                    </Badge>
+                  </div>
+                ))}
               </div>
             ) : (
               <div className="flex items-center justify-center py-8">

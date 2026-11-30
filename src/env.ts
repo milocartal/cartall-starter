@@ -42,11 +42,32 @@ export const env = createEnv({
     LOG_LEVEL: z
       .enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"])
       .default("info"),
+    AUDIT_RETENTION_DAYS: z.coerce
+      .number()
+      .int()
+      .min(30)
+      .max(3650)
+      .default(365),
     SEED_ADMIN_EMAIL: z.preprocess(
       (value) => (value === "" ? undefined : value),
       z.email().optional()
     ),
+    STORAGE_PROVIDER: z.enum(["disabled", "s3"]).default("disabled"),
     S3_ENDPOINT: optionalUrl,
+    S3_REGION: optionalString,
+    S3_BUCKET: optionalString,
+    S3_ACCESS_KEY_ID: optionalString,
+    S3_SECRET_ACCESS_KEY: optionalString,
+    S3_FORCE_PATH_STYLE: z
+      .enum(["true", "false"])
+      .default("true")
+      .transform((value) => value === "true"),
+    STORAGE_MAX_FILE_SIZE_MB: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(100)
+      .default(10),
     STRIPE_SECRET_KEY: optionalString,
     NODE_ENV: z
       .enum(["development", "test", "production"])
@@ -67,8 +88,16 @@ export const env = createEnv({
     RESEND_FROM_EMAIL: process.env.RESEND_FROM_EMAIL,
     RESEND_FROM_NAME: process.env.RESEND_FROM_NAME,
     LOG_LEVEL: process.env.LOG_LEVEL,
+    AUDIT_RETENTION_DAYS: process.env.AUDIT_RETENTION_DAYS,
     SEED_ADMIN_EMAIL: process.env.SEED_ADMIN_EMAIL,
+    STORAGE_PROVIDER: process.env.STORAGE_PROVIDER,
     S3_ENDPOINT: process.env.S3_ENDPOINT,
+    S3_REGION: process.env.S3_REGION,
+    S3_BUCKET: process.env.S3_BUCKET,
+    S3_ACCESS_KEY_ID: process.env.S3_ACCESS_KEY_ID,
+    S3_SECRET_ACCESS_KEY: process.env.S3_SECRET_ACCESS_KEY,
+    S3_FORCE_PATH_STYLE: process.env.S3_FORCE_PATH_STYLE,
+    STORAGE_MAX_FILE_SIZE_MB: process.env.STORAGE_MAX_FILE_SIZE_MB,
     STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY,
     NODE_ENV: process.env.NODE_ENV,
     NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL
@@ -90,5 +119,26 @@ export function getEmailEnv() {
   };
 }
 
-// Fail fast during startup/build when Email is explicitly enabled but incomplete.
-if (env.EMAIL_PROVIDER === "resend") getEmailEnv();
+export function getStorageEnv() {
+  if (env.STORAGE_PROVIDER !== "s3") return null;
+  if (
+    !env.S3_ENDPOINT ||
+    !env.S3_REGION ||
+    !env.S3_BUCKET ||
+    !env.S3_ACCESS_KEY_ID ||
+    !env.S3_SECRET_ACCESS_KEY
+  ) {
+    throw new Error(
+      "STORAGE_PROVIDER=s3 requires S3_ENDPOINT, S3_REGION, S3_BUCKET, S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY."
+    );
+  }
+  return {
+    endpoint: env.S3_ENDPOINT,
+    region: env.S3_REGION,
+    bucket: env.S3_BUCKET,
+    accessKeyId: env.S3_ACCESS_KEY_ID,
+    secretAccessKey: env.S3_SECRET_ACCESS_KEY,
+    forcePathStyle: env.S3_FORCE_PATH_STYLE,
+    maxFileSize: env.STORAGE_MAX_FILE_SIZE_MB * 1024 * 1024
+  };
+}

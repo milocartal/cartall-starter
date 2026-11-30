@@ -1,5 +1,9 @@
 import { z } from "zod";
-import { articleInput, articleListInput } from "@/modules/articles/schemas";
+import {
+  articleInput,
+  articleListInput,
+  articleMineListInput
+} from "@/modules/articles/schemas";
 import { articleService } from "@/modules/articles/server/article.service";
 import { isGlobalAdmin } from "@/modules/auth/permissions";
 import {
@@ -48,8 +52,20 @@ export const articleRouter = createTRPCRouter({
   listPublic: publicProcedure
     .input(articleListInput.default({ page: 1, pageSize: 12 }))
     .query(({ input }) => articleService.listPublicPage(input)),
-  listMine: protectedProcedure.query(({ ctx }) =>
-    articleService.listMine(ctx.session.user.id)
+  listMine: protectedProcedure
+    .input(
+      articleMineListInput.default({
+        page: 1,
+        pageSize: 20,
+        sort: "createdAt",
+        order: "desc"
+      })
+    )
+    .query(({ ctx, input }) =>
+      articleService.listMinePage(ctx.session.user.id, input)
+    ),
+  mineOverview: protectedProcedure.query(({ ctx }) =>
+    articleService.mineOverview(ctx.session.user.id)
   ),
   getMineBySlug: protectedProcedure
     .input(slug)

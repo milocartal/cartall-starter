@@ -1,0 +1,39 @@
+enum FileStatus {
+  PENDING
+  READY
+  FAILED
+}
+
+enum FilePurpose {
+  GENERIC
+  USER_AVATAR
+  ORGANIZATION_LOGO
+}
+
+model File {
+  id               String        @id @default(cuid())
+  key              String        @unique
+  name             String
+  mimeType         String
+  detectedMimeType String?
+  size             BigInt
+  checksum          String?
+  status           FileStatus    @default(PENDING)
+  purpose          FilePurpose   @default(GENERIC)
+  private          Boolean       @default(true)
+  ownerId          String?
+  owner            User?         @relation("FileOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  organizationId   String?
+  organization     Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  avatarOf         User?         @relation("UserAvatar")
+  logoOf           Organization? @relation("OrganizationLogo")
+  expiresAt        DateTime?
+  completedAt      DateTime?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  @@index([ownerId, createdAt])
+  @@index([organizationId, createdAt])
+  @@index([status, expiresAt])
+  @@map("file")
+}

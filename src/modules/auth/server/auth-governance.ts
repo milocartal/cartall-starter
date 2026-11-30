@@ -6,7 +6,8 @@ import {
   getAuthoritativeSessionFromCtx,
   isAPIError
 } from "better-auth/api";
-import { writeAuditLog } from "@/modules/audit/server/audit.service";
+import { randomUUID } from "node:crypto";
+import { writeAuditLogReliable } from "@/modules/audit/server/audit.service";
 import {
   getAdminAuditEvent,
   getOrganizationAuditEvent
@@ -14,6 +15,10 @@ import {
 import { env } from "@/env";
 import { db } from "@/server/db";
 import { logger } from "@/server/logger";
+import {
+  findSoleOwnedOrganizations,
+  findValidInvitationForSignUp
+} from "@/modules/organizations/server/organization.service";
 
 type UnknownRecord = Record<string, unknown>;
 
@@ -44,22 +49,90 @@ function requestSucceeded(returned: unknown) {
   return !(returned instanceof Response) || returned.ok;
 }
 
+async function returnedRecord(returned: unknown) {
+  if (returned instanceof Response) {
+    try {
+      return asRecord(await returned.clone().json());
+    } catch {
+      return {};
+    }
+  }
+  return asRecord(returned);
+}
+
+async function resolveAuditTarget(
+  event: NonNullable<ReturnType<typeof getAdminAuditEvent>>,
+  rawBody: unknown,
+  returned: unknown,
+  activeOrganizationId?: string | null
+) {
+  const body = asRecord(rawBody);
+  const response = await returnedRecord(returned);
+  const responseMember = asRecord(response.member);
+  const responseUser = asRecord(response.user);
+  let resourceId =
+    event.resourceId ??
+    stringValue(response.id) ??
+    stringValue(responseMember.id) ??
+    stringValue(responseUser.id);
+  let organizationId =
+    event.organizationId ??
+    stringValue(body.organizationId) ??
+    stringValue(response.organizationId) ??
+    stringValue(responseMember.organizationId);
+
+  const invitationId = stringValue(body.invitationId);
+  const memberId =
+    stringValue(body.memberId) ?? stringValue(body.memberIdOrEmail);
+  const teamId = stringValue(body.teamId);
+
+  if (!organizationId && invitationId) {
+    const invitation = await db.invitation.findUnique({
+      where: { id: invitationId },
+      select: { organizationId: true }
+    });
+    organizationId = invitation?.organizationId;
+  }
+  if (!organizationId && memberId && !memberId.includes("@")) {
+    const member = await db.member.findUnique({
+      where: { id: memberId },
+      select: { organizationId: true }
+    });
+    organizationId = member?.organizationId;
+  }
+  if (!organizationId && teamId) {
+    const team = await db.team.findUnique({
+      where: { id: teamId },
+      select: { organizationId: true }
+    });
+    organizationId = team?.organizationId;
+  }
+
+  if (event.action === "organization.create") {
+    organizationId = stringValue(response.id) ?? organizationId;
+    resourceId = stringValue(response.id) ?? resourceId;
+  } else if (event.action === "organization.invitation.create") {
+    organizationId = stringValue(response.organizationId) ?? organizationId;
+    resourceId = stringValue(response.id) ?? resourceId;
+  } else if (event.action === "organization.team.create") {
+    organizationId = stringValue(response.organizationId) ?? organizationId;
+    resourceId = stringValue(response.id) ?? resourceId;
+  }
+
+  return {
+    organizationId: organizationId ?? activeOrganizationId ?? undefined,
+    resourceId
+  };
+}
+
 export const beforeAuthRequest = createAuthMiddleware(async (ctx) => {
   if (ctx.path === "/sign-up/email" && env.AUTH_REGISTRATION === "invitation") {
     const body = asRecord(ctx.body);
     const email = stringValue(body.email)?.toLowerCase();
     const invitationId = ctx.headers?.get("x-invitation-id");
-    const invitation = invitationId
-      ? await db.invitation.findUnique({ where: { id: invitationId } })
-      : null;
+    const invitation = await findValidInvitationForSignUp(invitationId, email);
 
-    if (
-      !email ||
-      !invitation ||
-      invitation.email.toLowerCase() !== email ||
-      invitation.status !== "pending" ||
-      invitation.expiresAt <= new Date()
-    ) {
+    if (!email || !invitation || invitation.email.toLowerCase() !== email) {
       throw APIError.from("FORBIDDEN", {
         code: "VALID_INVITATION_REQUIRED",
         message: "Une invitation valide est requise pour créer un compte."
@@ -98,16 +171,20 @@ export const afterAuthRequest = createAuthMiddleware(async (ctx) => {
   if (!session) return;
 
   try {
-    await writeAuditLog({
+    const target = await resolveAuditTarget(
+      event,
+      ctx.body,
+      ctx.context.returned,
+      session.session.activeOrganizationId
+    );
+    await writeAuditLogReliable({
       actorId: session.user.id,
-      organizationId:
-        stringValue(asRecord(ctx.body).organizationId) ??
-        session.session.activeOrganizationId ??
-        undefined,
+      organizationId: target.organizationId,
       action: event.action,
       resourceType: event.resourceType,
-      resourceId: event.resourceId,
-      metadata: event.metadata
+      resourceId: target.resourceId,
+      metadata: event.metadata,
+      requestId: ctx.headers?.get("x-request-id") ?? randomUUID()
     });
   } catch (error) {
     logger.error(
@@ -121,8 +198,20 @@ export const afterAuthRequest = createAuthMiddleware(async (ctx) => {
   }
 });
 
-export async function preventUserDeletionWithArticles(userId: string) {
-  const articleCount = await db.article.count({ where: { authorId: userId } });
+export async function preventUnsafeUserDeletion(userId: string) {
+  const [articleCount, soleOwnedOrganizations] = await Promise.all([
+    db.article.count({ where: { authorId: userId } }),
+    findSoleOwnedOrganizations(userId)
+  ]);
+
+  if (soleOwnedOrganizations.length > 0) {
+    throw APIError.from("BAD_REQUEST", {
+      code: "USER_IS_SOLE_ORGANIZATION_OWNER",
+      message:
+        "Transférez la propriété ou supprimez les organisations dont vous êtes l'unique propriétaire avant de supprimer le compte."
+    });
+  }
+
   if (articleCount === 0) return;
 
   throw APIError.from("BAD_REQUEST", {

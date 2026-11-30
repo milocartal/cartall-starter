@@ -3,6 +3,10 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { auth } from "@/auth";
 import { createCaller } from "@/server/api/root";
 import { db } from "@/server/db";
+import {
+  canManageStoredFile,
+  canReadStoredFile
+} from "@/modules/storage/server/storage.service";
 
 const runId = randomUUID();
 const password = "Organization-integration-123!";
@@ -22,6 +26,7 @@ function authRequest(path: string, body: unknown, cookie?: string) {
       headers: {
         "content-type": "application/json",
         origin: "http://localhost:3000",
+        "x-forwarded-for": "127.0.0.3",
         ...(cookie ? { cookie } : {})
       },
       body: JSON.stringify(body)
@@ -94,6 +99,31 @@ afterAll(async () => {
 });
 
 describe("organization and team isolation", () => {
+  it("records the actual organization and resource for native creation", async () => {
+    await expect(
+      db.auditLog.findFirst({
+        where: {
+          actorId: ownerId,
+          action: "organization.create",
+          organizationId: ownerOrganizationId,
+          resourceId: ownerOrganizationId
+        }
+      })
+    ).resolves.toMatchObject({ resourceType: "organization" });
+  });
+
+  it("blocks deletion for a sole organization owner", async () => {
+    const response = await authRequest(
+      "/delete-user",
+      { password },
+      memberCookie
+    );
+    expect(response.status).toBe(400);
+    await expect(
+      db.user.findUnique({ where: { id: memberId } })
+    ).resolves.not.toBeNull();
+  });
+
   it("rejects access to another organization through native and tRPC APIs", async () => {
     const nativeResponse = await authRequest(
       "/organization/update",
@@ -133,12 +163,31 @@ describe("organization and team isolation", () => {
     expect(acceptResponse.status).toBe(200);
 
     const memberCaller = await callerFor(memberId);
+    const workspace = await memberCaller.organization.workspace({
+      organizationId: ownerOrganizationId
+    });
+    expect(workspace).toMatchObject({
+      currentMember: { userId: memberId, role: "member" },
+      permissions: {
+        canReadMembers: true,
+        canReadInvitations: false,
+        canReadTeams: true,
+        canManageMembers: false
+      },
+      organization: { invitations: [] }
+    });
+    expect(
+      workspace.organization.members.every(
+        (workspaceMember) => !("email" in workspaceMember.user)
+      )
+    ).toBe(true);
+
     await expect(
       memberCaller.organization.workspace({
-        organizationId: ownerOrganizationId
+        organizationId: memberOrganizationId
       })
     ).resolves.toMatchObject({
-      currentMember: { userId: memberId, role: "member" }
+      permissions: { canReadInvitations: true, canManageMembers: true }
     });
 
     const updateResponse = await authRequest(
@@ -173,11 +222,80 @@ describe("organization and team isolation", () => {
       })
     ).resolves.toMatchObject({ teamId, userId: memberId });
 
+    const memberCaller = await callerFor(memberId);
+    const workspace = await memberCaller.organization.workspace({
+      organizationId: ownerOrganizationId
+    });
+    const deliveryTeam = workspace.organization.teams.find(
+      (team) => team.id === teamId
+    );
+    expect(deliveryTeam).toBeDefined();
+    expect(
+      deliveryTeam?.teamMembers.every(
+        (teamMember) => !("email" in teamMember.user)
+      )
+    ).toBe(true);
+
+    await expect(
+      db.auditLog.findFirst({
+        where: {
+          actorId: ownerId,
+          action: "organization.team.create",
+          organizationId: ownerOrganizationId,
+          resourceId: teamId
+        }
+      })
+    ).resolves.toMatchObject({ resourceType: "team" });
+
     const crossTenantAdd = await authRequest(
       "/organization/add-team-member",
       { teamId, userId: memberId, organizationId: memberOrganizationId },
       memberCookie
     );
     expect(crossTenantAdd.status).not.toBe(200);
+  });
+
+  it("isolates private files while sharing organization files with members", async () => {
+    const personalFile = await db.file.create({
+      data: {
+        key: `tests/${runId}/personal.png`,
+        name: "personal.png",
+        mimeType: "image/png",
+        detectedMimeType: "image/png",
+        size: 1,
+        status: "READY",
+        ownerId
+      }
+    });
+    const organizationFile = await db.file.create({
+      data: {
+        key: `tests/${runId}/organization.png`,
+        name: "organization.png",
+        mimeType: "image/png",
+        detectedMimeType: "image/png",
+        size: 1,
+        status: "READY",
+        ownerId,
+        organizationId: ownerOrganizationId
+      }
+    });
+    try {
+      await expect(canReadStoredFile(memberId, personalFile)).resolves.toBe(
+        false
+      );
+      await expect(canReadStoredFile(memberId, organizationFile)).resolves.toBe(
+        true
+      );
+      await expect(
+        canManageStoredFile(memberId, organizationFile)
+      ).resolves.toBe(false);
+      await expect(
+        canManageStoredFile(ownerId, organizationFile)
+      ).resolves.toBe(true);
+    } finally {
+      await db.file.deleteMany({
+        where: { id: { in: [personalFile.id, organizationFile.id] } }
+      });
+    }
   });
 });

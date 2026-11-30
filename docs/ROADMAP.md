@@ -2,7 +2,16 @@
 
 Légende : `[x]` vérifié, `[-]` partiel, `[ ]` non implémenté. Une case n'est cochée que si le code et sa validation existent.
 
-Dernière validation locale : 30 novembre 2026 (`pnpm check`, build, smoke E2E, schéma Prisma sans dérive, 6 migrations, 12 tests d'intégration sur PostgreSQL 17 isolé et image Docker non-root opérationnelle).
+Dernière validation locale : 30 novembre 2026 (`pnpm check`, build, smoke E2E, schéma Prisma sans dérive, 8 migrations, 21 tests d'intégration sur PostgreSQL 17 isolé, images Docker runner et maintenance opérationnelles).
+
+## Consolidation Organizations et sécurité
+
+- [x] Bloquer la suppression du seul owner et vérifier le parcours d'inscription sur invitation.
+- [x] Appliquer les permissions de lecture aux membres, invitations et équipes, avec minimisation des données personnelles.
+- [x] Attribuer organisation et ressource réelles aux audits natifs, avec reprises idempotentes.
+- [x] Protéger les audits en append-only et fournir une purge transactionnelle à rétention configurable.
+- [x] Centraliser les limites Organizations/Teams et partager les permissions métier extensibles Better Auth.
+- [x] Couvrir ces règles sur PostgreSQL isolé et documenter leurs points d'intégration.
 
 ## Phase 1 — Stabilisation
 
@@ -44,18 +53,18 @@ Critères : génération Prisma, lint, typecheck, tests et build réussis ; audi
 
 - [x] Route publique paginée des articles et route publique par slug.
 - [x] Layouts public/auth/dashboard, espace Settings et administration structurés.
-- [ ] Configuration de navigation centralisée et guards d'affichage.
-- [ ] Composants de haut niveau et galerie de démonstration.
-- [ ] DataTable serveur, URL state, export CSV et préférences.
+- [x] Configuration de navigation centralisée et guards d'affichage.
+- [x] Composants de haut niveau, shell responsive et galerie de démonstration.
+- [x] DataTable client/serveur, recherche, tri, filtres, URL state, sélection, export CSV et préférences optionnelles.
 
 ## Phase 5 — Intégrations
 
 - [x] Resend serveur uniquement, composants React Email, versions HTML/texte et preview locale.
 - [-] Lexical présent ; validation JSON et assainissement HTML renforcés, format canonique à documenter.
-- [ ] Storage S3/Garage et uploads présignés.
+- [x] Storage S3/Garage privé, uploads présignés, validation réelle, avatars/logos et nettoyage.
 - [ ] Stripe, webhooks idempotents et entitlements manuels séparés.
 - [ ] PDF Puppeteer avec protection SSRF et limites de ressources.
-- [-] Audit persistant et interface filtrable ; rétention et append-only PostgreSQL à ajouter.
+- [x] Audit persistant, interface filtrable, rétention configurable et protection append-only PostgreSQL.
 
 ## Phase 6 — Industrialisation
 
@@ -64,12 +73,12 @@ Critères : génération Prisma, lint, typecheck, tests et build réussis ; audi
 - [x] GitHub Actions et Renovate sans auto-merge.
 - [x] Vitest et Playwright configurés avec smoke test de santé.
 - [-] Tests PostgreSQL Auth/Admin/permissions/Articles/Organizations ajoutés ; parcours navigateur complets à ajouter.
-- [-] Images Docker `runner` et `migration` validées ; documentation Coolify de Garage/Puppeteer à ajouter après leur implémentation.
+- [-] Images Docker `runner` et `migration` validées ; target `maintenance` et documentation Garage/Coolify ajoutés, Puppeteer restant à traiter.
 
 ## Phase 7 — Finalisation
 
 - [x] README, conventions agents et documentation de base réécrits selon l'état réel.
-- [-] Documentation des modules implémentés ajoutée ; Storage, Billing et PDF restent à documenter après leur implémentation.
+- [-] Documentation des modules implémentés ajoutée ; Billing et PDF restent à documenter après leur implémentation.
 - [ ] Analyse des dépendances inutilisées et suppression du code historique.
 - [-] Tests multi-utilisateurs/multi-tenant ajoutés ; revue sécurité finale à réaliser après les modules restants.
 - [ ] Cartographie des fichiers à assembler par le futur CLI (sans développer le CLI).

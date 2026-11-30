@@ -5,57 +5,45 @@ import {
   createTRPCRouter,
   organizationProcedure
 } from "@/server/api/trpc";
+import { getOrganizationWorkspace } from "@/modules/organizations/server/organization.service";
 
 export const organizationRouter = createTRPCRouter({
   workspace: organizationProcedure
     .input(organizationIdInput)
-    .query(async ({ ctx, input }) => {
-      const organization = await ctx.db.organization.findUniqueOrThrow({
-        where: { id: input.organizationId },
-        include: {
-          members: {
-            include: {
-              user: {
-                select: { id: true, name: true, email: true, image: true }
-              }
-            },
-            orderBy: { createdAt: "asc" }
-          },
-          invitations: {
-            where: { status: "pending" },
-            orderBy: { createdAt: "desc" }
-          },
-          teams: {
-            include: {
-              teamMembers: {
-                include: {
-                  user: { select: { id: true, name: true, email: true } }
-                }
-              }
-            },
-            orderBy: { createdAt: "asc" }
-          }
-        }
-      });
-      return { organization, currentMember: ctx.member };
-    }),
+    .query(({ ctx, input }) =>
+      getOrganizationWorkspace(input.organizationId, ctx.member, ctx.db)
+    ),
 
   adminList: adminProcedure
     .input(
       z.object({
         page: z.number().int().min(1),
-        pageSize: z.number().int().min(1).max(100)
+        pageSize: z.number().int().min(1).max(100),
+        search: z.string().trim().max(100).optional(),
+        sort: z.enum(["name", "slug", "createdAt"]).default("createdAt"),
+        order: z.enum(["asc", "desc"]).default("desc")
       })
     )
     .query(async ({ ctx, input }) => {
+      const where = input.search
+        ? {
+            OR: [
+              {
+                name: { contains: input.search, mode: "insensitive" as const }
+              },
+              { slug: { contains: input.search, mode: "insensitive" as const } }
+            ]
+          }
+        : {};
       const [items, total] = await ctx.db.$transaction([
         ctx.db.organization.findMany({
+          where,
           include: { _count: { select: { members: true, teams: true } } },
-          orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+          orderBy: [{ [input.sort]: input.order }, { id: "desc" }],
           skip: (input.page - 1) * input.pageSize,
           take: input.pageSize
         }),
-        ctx.db.organization.count()
+        ctx.db.organization.count({ where })
       ]);
       return { items, total, page: input.page, pageSize: input.pageSize };
     }),

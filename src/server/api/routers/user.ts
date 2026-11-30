@@ -40,9 +40,18 @@ export const userRouter = createTRPCRouter({
         .object({
           page: z.number().int().min(1).default(1),
           pageSize: z.number().int().min(1).max(100).default(20),
-          search: z.string().trim().max(100).optional()
+          search: z.string().trim().max(100).optional(),
+          sort: z
+            .enum(["name", "email", "role", "createdAt"])
+            .default("createdAt"),
+          order: z.enum(["asc", "desc"]).default("desc")
         })
-        .default({ page: 1, pageSize: 20 })
+        .default({
+          page: 1,
+          pageSize: 20,
+          sort: "createdAt",
+          order: "desc"
+        })
     )
     .query(async ({ ctx, input }) => {
       const where = input.search
@@ -61,7 +70,7 @@ export const userRouter = createTRPCRouter({
         ctx.db.user.findMany({
           where,
           select: safeUserFields,
-          orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+          orderBy: [{ [input.sort]: input.order }, { id: "desc" }],
           skip: (input.page - 1) * input.pageSize,
           take: input.pageSize
         }),

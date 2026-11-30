@@ -1,26 +1,16 @@
 "use client";
 
-import {
-  type ColumnDef,
-  type ColumnFiltersState,
-  type SortingState,
-  type VisibilityState,
-  getCoreRowModel,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  useReactTable
-} from "@tanstack/react-table";
+import { type ColumnDef, type SortingState } from "@tanstack/react-table";
 import { Eye, FilePen, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import * as React from "react";
+import type React from "react";
 import { toast } from "sonner";
 
-import { DataTableBase, DataTableColumnHeader } from "@/components/data-table";
+import { DataTable, DataTableColumnHeader } from "@/components/data-table";
+import { ConfirmDialog } from "@/components/design-system";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
 import { Link } from "@/components/ui/link";
 import {
   Tooltip,
@@ -38,6 +28,12 @@ import { fr } from "date-fns/locale";
 
 interface ArticleDataTableProps {
   data: ArticleWithAll[];
+  page: number;
+  pageSize: number;
+  total: number;
+  search?: string;
+  status?: string;
+  sorting?: SortingState;
   children?: React.ReactNode;
 }
 
@@ -57,15 +53,13 @@ const ArticleDataTableCell: React.FC<{ article: ArticleWithAll }> = ({
   });
 
   async function handleDelete() {
-    if (confirm("Êtes-vous sûr de vouloir supprimer cet article ?")) {
-      try {
-        await deleteArticle.mutateAsync({ id: article.id });
-      } catch (error) {
-        console.error("Delete article error:", error);
-        toast.error(
-          error instanceof Error ? error.message : "Une erreur est survenue"
-        );
-      }
+    try {
+      await deleteArticle.mutateAsync({ id: article.id });
+    } catch (error) {
+      console.error("Delete article error:", error);
+      toast.error(
+        error instanceof Error ? error.message : "Une erreur est survenue"
+      );
     }
   }
 
@@ -99,21 +93,24 @@ const ArticleDataTableCell: React.FC<{ article: ArticleWithAll }> = ({
         <TooltipContent>Modifier</TooltipContent>
       </Tooltip>
 
-      <Tooltip>
-        <TooltipTrigger asChild>
+      <ConfirmDialog
+        trigger={
           <Button
             variant="icon"
-            size={"icon"}
+            size="icon"
             className="text-destructive"
-            onClick={handleDelete}
+            aria-label={`Supprimer ${article.title}`}
           >
             <Trash2 className="h-4 w-4" />
           </Button>
-        </TooltipTrigger>
-        <TooltipContent className="bg-destructive text-primary-foreground border-none">
-          Supprimer
-        </TooltipContent>
-      </Tooltip>
+        }
+        title="Supprimer cet article ?"
+        description="Cette action est définitive."
+        confirmLabel="Supprimer"
+        destructive
+        disabled={deleteArticle.isPending}
+        onConfirm={handleDelete}
+      />
     </section>
   );
 };
@@ -231,52 +228,47 @@ const columns: ColumnDef<ArticleWithAll>[] = [
 
 const DataTableArticle: React.FC<ArticleDataTableProps> = ({
   data,
+  page,
+  pageSize,
+  total,
+  search,
+  status,
+  sorting,
   children
 }) => {
-  const [sorting, setSorting] = React.useState<SortingState>([]);
-  const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>(
-    []
-  );
-  const [columnVisibility, setColumnVisibility] =
-    React.useState<VisibilityState>({});
-  const [rowSelection, setRowSelection] = React.useState({});
-
-  // TanStack Table intentionally exposes mutable callback APIs; React Compiler skips this hook.
-  // eslint-disable-next-line react-hooks/incompatible-library
-  const table = useReactTable({
-    data,
-    columns,
-    onSortingChange: setSorting,
-    onColumnFiltersChange: setColumnFilters,
-    getCoreRowModel: getCoreRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    onColumnVisibilityChange: setColumnVisibility,
-    onRowSelectionChange: setRowSelection,
-    enableRowSelection: true,
-    enableMultiRowSelection: true,
-    state: {
-      sorting,
-      columnFilters,
-      columnVisibility,
-      rowSelection
-    },
-    getRowId: (row) => row.id
-  });
-
   return (
-    <DataTableBase table={table} columns={columns} selection>
-      {children}
-      <Input
-        placeholder="Rechercher un article..."
-        value={(table.getColumn("title")?.getFilterValue() as string) ?? ""}
-        onChange={(event) =>
-          table.getColumn("title")?.setFilterValue(event.target.value)
+    <DataTable
+      data={data}
+      columns={columns}
+      getRowId={(row) => row.id}
+      searchColumn="title"
+      searchPlaceholder="Rechercher un article…"
+      initialSearch={search}
+      initialPage={page}
+      initialPageSize={pageSize}
+      initialSorting={sorting}
+      pageCount={Math.max(1, Math.ceil(total / pageSize))}
+      rowCount={total}
+      serverSide
+      syncUrl
+      enableSelection
+      toolbarActions={children}
+      exportFileName="articles.csv"
+      preferenceKey="articles"
+      filters={[
+        {
+          key: "status",
+          label: "Statut",
+          value: status,
+          options: [
+            { label: "Brouillon", value: "DRAFT" },
+            { label: "Publié", value: "PUBLISHED" },
+            { label: "Caché", value: "HIDDEN" },
+            { label: "Archivé", value: "ARCHIVED" }
+          ]
         }
-        className="max-w-sm"
-      />
-    </DataTableBase>
+      ]}
+    />
   );
 };
 

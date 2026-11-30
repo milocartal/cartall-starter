@@ -6,6 +6,7 @@ model AuditLog {
   organizationId String?
   metadata       Json?
   createdAt      DateTime @default(now())
+  requestId      String?  @unique
 
   actor   User?   @relation(fields: [actorId], references: [id], onDelete: SetNull)
   actorId String?

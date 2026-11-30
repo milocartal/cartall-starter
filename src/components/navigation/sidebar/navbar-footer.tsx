@@ -94,3 +94,5 @@ export function SidebarUserNav({ session }: { session: Session | null }) {
     </SidebarMenu>
   );
 }
+
+export const UserMenu = SidebarUserNav;

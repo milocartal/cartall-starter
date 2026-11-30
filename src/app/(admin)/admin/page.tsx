@@ -1,5 +1,12 @@
 import Link from "next/link";
 import { api } from "@/trpc/server";
+import { Header } from "@/components/navigation";
+import {
+  PageContainer,
+  PageHeader,
+  StatCard
+} from "@/components/design-system";
+import { Building2, Users } from "lucide-react";
 
 export default async function AdminPage() {
   const [users, organizations] = await Promise.all([
@@ -7,28 +14,38 @@ export default async function AdminPage() {
     api.organization.adminList({ page: 1, pageSize: 1 })
   ]);
   return (
-    <main className="mx-auto max-w-6xl space-y-8 px-6 py-10">
-      <div>
-        <h1 className="text-3xl font-bold">Administration</h1>
-        <p className="text-muted-foreground mt-2">
-          Vue globale de la plateforme. Les rôles d&apos;organisation sont
-          distincts.
-        </p>
-      </div>
-      <Link
-        href="/admin/users"
-        className="block max-w-sm rounded-xl border p-6 hover:shadow-md"
-      >
-        <p className="text-muted-foreground text-sm">Utilisateurs</p>
-        <p className="mt-2 text-3xl font-bold">{users.total}</p>
-      </Link>
-      <Link
-        href="/admin/organizations"
-        className="block max-w-sm rounded-xl border p-6 hover:shadow-md"
-      >
-        <p className="text-muted-foreground text-sm">Organisations</p>
-        <p className="mt-2 text-3xl font-bold">{organizations.total}</p>
-      </Link>
-    </main>
+    <>
+      <Header title="Administration" />
+      <PageContainer className="max-w-6xl">
+        <PageHeader
+          title="Administration"
+          description="Vue globale de la plateforme. Les rôles d’organisation sont distincts."
+        />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Link
+            href="/admin/users"
+            className="rounded-xl focus-visible:ring-2 focus-visible:outline-none"
+          >
+            <StatCard
+              title="Utilisateurs"
+              value={users.total}
+              icon={Users}
+              className="h-full transition-shadow hover:shadow-md"
+            />
+          </Link>
+          <Link
+            href="/admin/organizations"
+            className="rounded-xl focus-visible:ring-2 focus-visible:outline-none"
+          >
+            <StatCard
+              title="Organisations"
+              value={organizations.total}
+              icon={Building2}
+              className="h-full transition-shadow hover:shadow-md"
+            />
+          </Link>
+        </div>
+      </PageContainer>
+    </>
   );
 }

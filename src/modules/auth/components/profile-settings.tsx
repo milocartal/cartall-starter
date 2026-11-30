@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Camera, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -20,19 +20,22 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { toFallback } from "@/lib/utils";
 import { changeEmailSchema, profileSchema } from "@/modules/auth/schemas";
+import { AvatarUpload } from "@/modules/storage/components/file-upload";
 
 interface ProfileSettingsProps {
   name: string;
   email: string;
   image?: string | null;
   emailChangeEnabled: boolean;
+  storageEnabled: boolean;
 }
 
 export function ProfileSettings({
   name,
   email,
   image,
-  emailChangeEnabled
+  emailChangeEnabled,
+  storageEnabled
 }: ProfileSettingsProps) {
   const router = useRouter();
   const profileForm = useForm<z.infer<typeof profileSchema>>({
@@ -85,11 +88,11 @@ export function ProfileSettings({
             <AvatarFallback>{toFallback(name)}</AvatarFallback>
           </Avatar>
           <div className="space-y-2">
-            <Button type="button" variant="outline" disabled>
-              <Camera /> Ajouter un avatar
-            </Button>
+            <AvatarUpload disabled={!storageEnabled} />
             <p className="text-muted-foreground text-xs">
-              Le champ image est prêt ; l&apos;upload sera activé avec Storage.
+              {storageEnabled
+                ? "JPEG, PNG, WebP ou GIF. Le contenu est vérifié côté serveur."
+                : "Activez le fournisseur Storage pour importer un avatar."}
             </p>
           </div>
         </div>

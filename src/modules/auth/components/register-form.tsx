@@ -21,6 +21,9 @@ import { signUpEmail } from "@/auth-client";
 import { registrationSchema } from "@/modules/auth/schemas";
 
 export function RegisterForm({ invitationId }: { invitationId?: string }) {
+  const callbackURL = invitationId
+    ? `/accept-invitation/${encodeURIComponent(invitationId)}`
+    : "/app";
   const [isVisible, setIsVisible] = useState(false);
   const [isConfirmVisible, setIsConfirmVisible] = useState(false);
   const [registrationSuccess, setRegistrationSuccess] = useState(false);
@@ -42,7 +45,8 @@ export function RegisterForm({ invitationId }: { invitationId?: string }) {
         email: values.email,
         password: values.password,
         name: values.name,
-        invitationId
+        invitationId,
+        callbackURL
       });
 
       if (result.error) {
@@ -108,7 +112,10 @@ export function RegisterForm({ invitationId }: { invitationId?: string }) {
 
         {/* Footer */}
         <div className="text-muted-foreground text-center text-sm">
-          <Link className="text-primary hover:underline" href="/login">
+          <Link
+            className="text-primary hover:underline"
+            href={`/login?callbackURL=${encodeURIComponent(callbackURL)}`}
+          >
             Retour à la connexion
           </Link>
         </div>
@@ -278,7 +285,10 @@ export function RegisterForm({ invitationId }: { invitationId?: string }) {
       <div className="text-muted-foreground text-center text-sm">
         <p>
           Vous avez déjà un compte ?{" "}
-          <Link className="text-primary hover:underline" href="/login">
+          <Link
+            className="text-primary hover:underline"
+            href={`/login?callbackURL=${encodeURIComponent(callbackURL)}`}
+          >
             Se connecter
           </Link>
         </p>
