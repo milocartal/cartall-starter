@@ -1,3 +1,19 @@
+allowBuilds:
+  '@prisma/client': false
+  '@prisma/engines': false
+  argon2: false
+  better-sqlite3: false
+  esbuild: false
+  msw: false
+  prisma: false
+  sharp: false
+  unrs-resolver: false
 ignoredBuiltDependencies:
   - sharp
   - unrs-resolver
+minimumReleaseAgeExclude:
+  - lucide-react@1.84.0
+overrides:
+  browserslist: ^4.29.6
+  effect: ^3.22.1
+  fast-uri: ^3.1.7

@@ -1,13 +1,12 @@
 "use client";
 
-import { BadgeCheck, ChevronsUpDown, LogOut } from "lucide-react";
+import { ChevronsUpDown, LogOut, Settings } from "lucide-react";
 import type { Session } from "@/auth-client";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -22,7 +21,7 @@ import {
 import { api } from "@/trpc/react";
 import { toFallback } from "@/lib/utils";
 import { useRouter } from "next/navigation";
-import { ConnectionButton } from "@/components/auth";
+import { ConnectionButton } from "@/modules/auth/components/connection-button";
 
 export function SidebarUserNav({ session }: { session: Session | null }) {
   const router = useRouter();
@@ -81,16 +80,11 @@ export function SidebarUserNav({ session }: { session: Session | null }) {
               </div>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <DropdownMenuGroup>
-              <DropdownMenuItem
-                onClick={() => router.push(`/users/${user.id}`)}
-              >
-                <BadgeCheck />
-                Mon compte
-              </DropdownMenuItem>
-            </DropdownMenuGroup>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => router.push("/admin/logout")}>
+            <DropdownMenuItem onClick={() => router.push("/app/settings")}>
+              <Settings />
+              Paramètres
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => router.push("/logout")}>
               <LogOut />
               Se déconnecter
             </DropdownMenuItem>
@@ -100,3 +94,5 @@ export function SidebarUserNav({ session }: { session: Session | null }) {
     </SidebarMenu>
   );
 }
+
+export const UserMenu = SidebarUserNav;

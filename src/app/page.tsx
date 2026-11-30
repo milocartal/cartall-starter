@@ -6,7 +6,9 @@ import { api } from "@/trpc/server";
 import { Badge } from "@/components/ui/badge";
 import { Calendar, User } from "lucide-react";
 import { makeExcerpt } from "@/lib/utils";
-import { ArticleWithAuthor } from "@/lib/models/Article";
+import type { ArticleWithAuthor } from "@/modules/articles/types";
+import { appConfig } from "@/config/app";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 /**
  * Page d'accueil du site.
@@ -30,14 +32,15 @@ export default async function Home() {
     .slice(0, 3); // Afficher les 3 derniers articles
 
   return (
-    <div className="flex min-h-screen flex-col bg-linear-to-b from-zinc-50 to-white dark:from-zinc-950 dark:to-black w-full">
+    <div className="flex min-h-screen w-full flex-col bg-linear-to-b from-zinc-50 to-white dark:from-zinc-950 dark:to-black">
       {/* Header */}
       <header className="border-b border-zinc-200 dark:border-zinc-800">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
           <h2 className="text-xl font-bold text-zinc-900 dark:text-zinc-50">
-            Cart&apos;All Starter
+            {appConfig.name}
           </h2>
           <nav className="flex gap-4">
+            <ThemeToggle persist={Boolean(session)} />
             {session ? (
               <>
                 <ShadLink href="/app" variant={"outline"}>
@@ -69,10 +72,10 @@ export default async function Home() {
               🚀 Next.js 16 • React 19 • TypeScript 5
             </Badge>
           </div>
-          <h1 className="text-5xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50 sm:text-6xl">
+          <h1 className="text-5xl font-bold tracking-tight text-zinc-900 sm:text-6xl dark:text-zinc-50">
             Démarrez vos projets avec{" "}
             <span className="bg-linear-to-r from-blue-600 to-cyan-600 bg-clip-text text-transparent dark:from-blue-400 dark:to-cyan-400">
-              Cart&apos;All Starter
+              {appConfig.name}
             </span>
           </h1>
           <p className="mt-6 text-lg leading-8 text-zinc-600 dark:text-zinc-400">
@@ -81,8 +84,8 @@ export default async function Home() {
             <br />
             Auth complète, tRPC type-safe, Prisma, éditeur Lexical et bien plus.
             <br />
-            <span className="text-sm mt-2 block text-zinc-500 dark:text-zinc-500">
-              Simple, moderne et production-ready dès le premier jour.
+            <span className="mt-2 block text-sm text-zinc-500 dark:text-zinc-500">
+              Simple, moderne et prêt à être validé pour votre production.
             </span>
           </p>
           <div className="mt-10 flex items-center justify-center gap-4">
@@ -116,7 +119,7 @@ export default async function Home() {
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             <FeatureCard
               title="🔐 Authentification complète"
-              description="Email/password avec Better Auth v1.4.18. Vérification d'email, reset password, change email. OAuth providers prêt (GitHub, Discord). Argon2 pour les mots de passe."
+              description="Email/password avec Better Auth v1.7. Vérification d'email optionnelle, reset avec révocation des sessions et administration native."
               highlight
             />
             <FeatureCard
@@ -143,7 +146,7 @@ export default async function Home() {
             />
             <FeatureCard
               title="🔒 Sécurité renforcée"
-              description="Chiffrement AES-256-GCM des tokens. Sanitisation HTML. Sessions sécurisées. Variables d'environnement validées avec Zod."
+              description="Protection native des tokens OAuth, HTML assaini, sessions sécurisées et environnement validé avec Zod."
             />
             <FeatureCard
               title="📊 Data Tables avancées"
@@ -151,15 +154,15 @@ export default async function Home() {
             />
             <FeatureCard
               title="🛡️ Permissions"
-              description="Système AccessControl pour gérer rôles et permissions. Vérifications granulaires (create, read, update, delete)."
+              description="Rôles plateforme Better Auth, procédures tRPC dédiées et vérification de propriété côté serveur."
             />
           </div>
         </div>
 
         {/* Articles Section */}
         {publishedArticles.length > 0 && (
-          <div className="mx-auto mt-32 max-w-7xl w-full">
-            <div className="text-center mb-12">
+          <div className="mx-auto mt-32 w-full max-w-7xl">
+            <div className="mb-12 text-center">
               <h2 className="text-3xl font-bold text-zinc-900 dark:text-zinc-50">
                 Articles récents
               </h2>
@@ -195,8 +198,8 @@ export default async function Home() {
             <TechCategory
               title="Frontend"
               techs={[
-                "Next.js 16.1.6",
-                "React 19.2.3",
+                "Next.js 16.4.6",
+                "React 19.3.1",
                 "TypeScript 5",
                 "TailwindCSS v4",
                 "shadcn/ui",
@@ -208,9 +211,9 @@ export default async function Home() {
               techs={[
                 "tRPC v11",
                 "TanStack Query v5",
-                "Better Auth v1.4.18",
-                "Argon2",
-                "AccessControl"
+                "Better Auth v1.7",
+                "Admin natif",
+                "Permissions serveur"
               ]}
             />
             <TechCategory
@@ -290,14 +293,14 @@ function FeatureCard({
 function TechCategory({ title, techs }: { title: string; techs: string[] }) {
   return (
     <div className="rounded-xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-900">
-      <h3 className="text-base font-bold text-zinc-900 dark:text-zinc-50 mb-4">
+      <h3 className="mb-4 text-base font-bold text-zinc-900 dark:text-zinc-50">
         {title}
       </h3>
       <ul className="space-y-2">
         {techs.map((tech) => (
           <li
             key={tech}
-            className="text-sm text-zinc-600 dark:text-zinc-400 flex items-center gap-2"
+            className="flex items-center gap-2 text-sm text-zinc-600 dark:text-zinc-400"
           >
             <span className="h-1.5 w-1.5 rounded-full bg-blue-500" />
             {tech}
@@ -322,14 +325,14 @@ function ArticleCard({ article }: { article: ArticleWithAuthor }) {
   return (
     <Link
       href={`/articles/${article.slug}`}
-      className="group rounded-xl border border-zinc-200 bg-white p-6 transition-all hover:shadow-lg hover:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-zinc-700"
+      className="group rounded-xl border border-zinc-200 bg-white p-6 transition-all hover:border-zinc-300 hover:shadow-lg dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-zinc-700"
     >
-      <div className="flex flex-col h-full">
+      <div className="flex h-full flex-col">
         <div className="flex-1">
-          <h3 className="text-xl font-bold text-zinc-900 dark:text-zinc-50 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+          <h3 className="text-xl font-bold text-zinc-900 transition-colors group-hover:text-blue-600 dark:text-zinc-50 dark:group-hover:text-blue-400">
             {article.title}
           </h3>
-          <p className="mt-3 text-sm leading-6 text-zinc-600 dark:text-zinc-400 line-clamp-3">
+          <p className="mt-3 line-clamp-3 text-sm leading-6 text-zinc-600 dark:text-zinc-400">
             {excerpt}
           </p>
         </div>

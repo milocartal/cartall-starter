@@ -2,8 +2,11 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { TRPCReactProvider } from "@/trpc/react";
-import { Toaster } from "sonner";
 import { SidebarProvider } from "@/components/ui/sidebar";
+import { Toaster } from "@/components/ui/sonner";
+import { ThemeProvider } from "@/components/theme-provider";
+import { appConfig } from "@/config/app";
+import { env } from "@/env";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -16,38 +19,27 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(env.NEXT_PUBLIC_APP_URL),
   title: {
-    default: "Cart'All Starter",
-    template: "%s | Cart'All Starter"
+    default: appConfig.name,
+    template: appConfig.seo.titleTemplate
   },
-  description:
-    "Un starter Next.js production-ready avec authentification complète, tRPC, Prisma et plus encore. Commencez votre projet en quelques minutes.",
-  keywords: [
-    "Next.js",
-    "React",
-    "TypeScript",
-    "Starter",
-    "tRPC",
-    "Prisma",
-    "Better Auth",
-    "Tailwind CSS"
-  ],
+  description: appConfig.description,
+  keywords: [...appConfig.seo.keywords],
   authors: [{ name: "Milo Cartal", url: "https://github.com/milocartal" }],
   creator: "Milo Cartal",
   openGraph: {
     type: "website",
     locale: "fr_FR",
-    url: "https://cartall-starter.vercel.app",
-    title: "Cart'All Starter",
-    description:
-      "Un starter Next.js production-ready avec authentification complète, tRPC, Prisma et plus encore.",
-    siteName: "Cart'All Starter"
+    url: env.NEXT_PUBLIC_APP_URL,
+    title: appConfig.name,
+    description: appConfig.description,
+    siteName: appConfig.name
   },
   twitter: {
     card: "summary_large_image",
-    title: "Cart'All Starter",
-    description:
-      "Un starter Next.js production-ready avec authentification complète, tRPC, Prisma et plus encore.",
+    title: appConfig.name,
+    description: appConfig.description,
     creator: "@milocartal"
   },
   robots: {
@@ -69,14 +61,16 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="fr" suppressHydrationWarning>
+    <html lang={appConfig.language} suppressHydrationWarning>
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
-        <TRPCReactProvider>
-          <SidebarProvider className="w-full">{children}</SidebarProvider>
-        </TRPCReactProvider>
-        <Toaster />
+        <ThemeProvider>
+          <TRPCReactProvider>
+            <SidebarProvider className="w-full">{children}</SidebarProvider>
+          </TRPCReactProvider>
+          <Toaster />
+        </ThemeProvider>
       </body>
     </html>
   );

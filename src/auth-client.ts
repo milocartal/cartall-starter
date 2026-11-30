@@ -1,12 +1,27 @@
 import { createAuthClient } from "better-auth/client";
 import type { auth } from "@/auth";
-import { inferAdditionalFields } from "better-auth/client/plugins";
+import {
+  adminClient,
+  inferAdditionalFields,
+  organizationClient
+} from "better-auth/client/plugins";
 import { env } from "@/env";
-import router from "next/router";
+import {
+  organizationAccessControl,
+  organizationRoles
+} from "@/modules/organizations/permissions";
 
 export const authClient = createAuthClient({
   baseURL: env.NEXT_PUBLIC_APP_URL,
-  plugins: [inferAdditionalFields<typeof auth>()]
+  plugins: [
+    adminClient(),
+    organizationClient({
+      ac: organizationAccessControl,
+      roles: organizationRoles,
+      teams: { enabled: true }
+    }),
+    inferAdditionalFields<typeof auth>()
+  ]
 });
 
 export type Session = typeof authClient.$Infer.Session;
@@ -49,12 +64,16 @@ export async function signUpEmail({
   name,
   email,
   password,
-  image
+  image,
+  invitationId,
+  callbackURL = "/login"
 }: {
   name: string;
   email: string;
   password: string;
   image?: string;
+  invitationId?: string;
+  callbackURL?: string;
 }) {
   const result = await authClient.signUp.email(
     {
@@ -62,9 +81,10 @@ export async function signUpEmail({
       email,
       password,
       image,
-      callbackURL: `/login`
+      callbackURL
     },
     {
+      headers: invitationId ? { "x-invitation-id": invitationId } : undefined,
       onError: (ctx) => {
         // Handle the error
         if (ctx.error.status === 403) {
@@ -101,17 +121,19 @@ export async function signUpEmail({
 export async function signInEmail({
   email,
   password,
-  rememberMe = false
+  rememberMe = false,
+  callbackURL = "/app"
 }: {
   email: string;
   password: string;
   rememberMe?: boolean;
+  callbackURL?: string;
 }) {
   const result = await authClient.signIn.email({
     email,
     password,
     rememberMe,
-    callbackURL: `/dashboard`
+    callbackURL
   });
 
   return result;
@@ -162,7 +184,7 @@ export async function signOut({ callback }: { callback?: string } = {}) {
     return await authClient.signOut({
       fetchOptions: {
         onSuccess: () => {
-          router.push(callback);
+          window.location.assign(callback);
         }
       }
     });

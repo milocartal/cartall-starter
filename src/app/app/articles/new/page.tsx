@@ -1,5 +1,5 @@
 import { HydrateClient } from "@/trpc/server";
-import { CreateArticle } from "@/components/article/create";
+import { CreateArticle } from "@/modules/articles/components/create-article";
 import { Header } from "@/components/navigation";
 
 export default async function NewArticlePage() {

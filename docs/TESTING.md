@@ -1,0 +1,5 @@
+# Tests
+
+Vitest couvre les permissions globales et d'organisation, paramètres URL des tables, validation réelle des fichiers Storage, limites de validation Article, JSON structuré, génération de slugs, audit natif et rendus HTML/texte des emails. La suite `pnpm test:integration` applique les migrations sur PostgreSQL et vérifie propriété Article, pagination/recherche isolée, visibilité publique, permissions Admin, audit Better Auth, profil, préférences, changement de mot de passe, sessions, blocage du seul owner, inscription sur invitation, minimisation des données, rôles Organization, Teams, isolation des fichiers privés et d'organisation, isolation entre organisations et rétention append-only des audits. Playwright couvre le health check et le changement de thème.
+
+`pnpm test` exécute l'unitaire ; `pnpm test:integration` requiert une base PostgreSQL migrée ; `pnpm test:coverage` produit la couverture ; `pnpm test:e2e` démarre Next.js et exécute Chromium. La CI fournit PostgreSQL 17, applique les migrations et exécute les tests d'intégration. Les parcours navigateur complets Auth, Admin, Organizations et CRUD restent dans la roadmap.

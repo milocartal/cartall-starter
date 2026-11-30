@@ -1,171 +1,198 @@
+import "server-only";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { betterAuth } from "better-auth";
+import { APIError } from "better-auth/api";
+import { admin, organization } from "better-auth/plugins";
 import { headers } from "next/headers";
-import { db as prisma } from "@/server/db"; // singleton
-import { sendMail } from "@/lib/mailer";
-import { encryptToken } from "./lib/utils";
-import { env } from "./env";
+import { z } from "zod";
+import { appConfig } from "@/config/app";
+import { env, getEmailEnv } from "@/env";
+import { sendAuthActionEmail } from "@/modules/email/server/send-auth-action-email";
+import {
+  afterAuthRequest,
+  beforeAuthRequest,
+  preventUnsafeUserDeletion
+} from "@/modules/auth/server/auth-governance";
+import { db } from "@/server/db";
+import { logger } from "@/server/logger";
+import { organizationLimits } from "@/modules/organizations/config";
+import {
+  organizationAccessControl,
+  organizationRoles
+} from "@/modules/organizations/permissions";
+
+const emailEnabled = env.EMAIL_PROVIDER === "resend";
+
+// Auth is server-only: validate the complete Resend configuration here rather
+// than during evaluation of the shared environment module used by the client.
+if (emailEnabled) getEmailEnv();
 
 export const auth = betterAuth({
-  appName: "cartall-starter",
-  database: prismaAdapter(prisma, { provider: "postgresql" }),
-
+  appName: appConfig.name,
+  secret: env.BETTER_AUTH_SECRET,
+  baseURL: env.BETTER_AUTH_URL,
+  trustedOrigins: [env.APP_URL],
+  database: prismaAdapter(db, { provider: "postgresql" }),
+  advanced: {
+    ipAddress: {
+      ipAddressHeaders: ["x-forwarded-for"],
+      trustedProxies: env.AUTH_TRUSTED_PROXY_IPS?.split(",")
+        .map((value) => value.trim())
+        .filter(Boolean)
+    }
+  },
+  rateLimit: {
+    enabled: true,
+    storage: "database",
+    window: 60,
+    max: 100,
+    customRules: {
+      "/sign-in/email": { window: 60, max: 10 },
+      "/sign-up/email": { window: 60, max: 5 },
+      "/request-password-reset": { window: 60, max: 5 }
+    }
+  },
   account: {
-    accountLinking: {
-      enabled: true // Permet de lier plusieurs méthodes d'authentification à un même compte utilisateur
-    }
+    encryptOAuthTokens: true,
+    accountLinking: { enabled: true, disableImplicitLinking: true }
   },
-
-  // Configuration pour l'authentification par email et mot de passe
   emailAndPassword: {
-    enabled: true, // Active l'authentification par email et mot de passe
-    autoSignIn: false, // Ne pas connecter automatiquement après l'inscription pour forcer la vérification de l'email
-    requireEmailVerification: true, // Exige la vérification de l'email avant de pouvoir se connecter
-    sendResetPassword: async ({ user, token }) => {
-      // Envoie un email de réinitialisation de mot de passe
-      const name = user.name ?? user.email.split("@")[0];
-
-      const customUrl = `${env.NEXT_PUBLIC_APP_URL}/reset-password/${token}`; // URL personnalisée pour la réinitialisation du mot de passe : redirect vers une page dédiée qui affichera un message de succès ou d'erreur
-
-      await sendMail({
-        to: user.email,
-        subject: "Réinitialisez votre mot de passe - Cart'All Starter",
-        text: `Bonjour ${name},\n\nVous avez demandé à réinitialiser votre mot de passe.\n\nCliquez sur ce lien pour créer un nouveau mot de passe :\n${customUrl}\n\nSi vous n'êtes pas à l'origine de cette demande, ignorez cet email.\n\nCe lien expirera dans 1 heure.`,
-        html: `
-          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-            <h2 style="color: #333;">Réinitialisation de mot de passe</h2>
-            <p>Bonjour <strong>${name}</strong>,</p>
-            <p>Vous avez demandé à réinitialiser votre mot de passe pour votre compte Cart'All Starter.</p>
-            <p style="margin: 30px 0;">
-              <a href="${customUrl}" style="background-color: #0070f3; color: white; padding: 12px 24px; text-decoration: none; border-radius: 5px; display: inline-block;">Réinitialiser mon mot de passe</a>
-            </p>
-            <p style="color: #666; font-size: 14px;">Ou copiez ce lien dans votre navigateur :</p>
-            <p style="color: #0070f3; word-break: break-all; font-size: 12px;">${customUrl}</p>
-            <hr style="border: none; border-top: 1px solid #eee; margin: 30px 0;" />
-            <p style="font-size: 12px; color: #999;">Si vous n'êtes pas à l'origine de cette demande, ignorez cet email. Ce lien expirera dans 1 heure.</p>
-          </div>
-        `
-      });
-    },
+    enabled: true,
+    disableSignUp: env.AUTH_REGISTRATION === "disabled",
+    minPasswordLength: 12,
+    maxPasswordLength: 128,
+    revokeSessionsOnPasswordReset: true,
+    autoSignIn: false,
+    requireEmailVerification: emailEnabled,
+    customSyntheticUser: ({ coreFields, additionalFields, id }) => ({
+      ...coreFields,
+      role: "user",
+      banned: false,
+      banReason: null,
+      banExpires: null,
+      ...additionalFields,
+      id
+    }),
+    sendResetPassword: emailEnabled
+      ? async ({ user, token }) => {
+          await sendAuthActionEmail({
+            to: user.email,
+            subject: `Réinitialisez votre mot de passe — ${appConfig.name}`,
+            heading: "Réinitialisation du mot de passe",
+            message:
+              "Utilisez ce lien pour définir un nouveau mot de passe. Ignorez cet email si vous n'êtes pas à l'origine de la demande.",
+            actionLabel: "Réinitialiser mon mot de passe",
+            actionUrl: `${env.APP_URL}/reset-password/${encodeURIComponent(token)}`
+          });
+        }
+      : undefined,
     onPasswordReset: async ({ user }) => {
-      // Logique après la réinitialisation du mot de passe
-      console.log(`Password for user ${user.email} has been reset.`);
+      logger.info({ userId: user.id }, "User password reset completed");
     }
   },
-
-  // Configuration pour la vérification de l'email après l'inscription
-  emailVerification: {
-    sendVerificationEmail: async ({ user, token }) => {
-      // Envoie un email de vérification d'adresse email après l'inscription
-      const name = user.name ?? user.email.split("@")[0];
-
-      const customUrl = `${env.NEXT_PUBLIC_APP_URL}/verify-email/${token}`; // URL personnalisée pour la vérification de l'email : redirect vers une page dédiée qui affichera un message de succès ou d'erreur
-
-      await sendMail({
-        to: user.email,
-        subject: "Vérifiez votre email - Cart'All Starter",
-        text: `Bonjour ${name},\n\nBienvenue sur Cart'All Starter !\n\nPour terminer votre inscription, veuillez vérifier votre adresse email en cliquant sur ce lien :\n${customUrl}\n\nSi vous n'êtes pas à l'origine de cette inscription, ignorez cet email.`,
-        html: `
-          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-            <h2 style="color: #333;">Bienvenue sur Cart'All Starter ! 🚀</h2>
-            <p>Bonjour <strong>${name}</strong>,</p>
-            <p>Merci de vous être inscrit ! Pour activer votre compte et accéder à toutes les fonctionnalités, veuillez vérifier votre adresse email.</p>
-            <p style="margin: 30px 0;">
-              <a href="${customUrl}" style="background-color: #0070f3; color: white; padding: 12px 24px; text-decoration: none; border-radius: 5px; display: inline-block;">Vérifier mon email</a>
-            </p>
-            <p style="color: #666; font-size: 14px;">Ou copiez ce lien dans votre navigateur :</p>
-            <p style="color: #0070f3; word-break: break-all; font-size: 12px;">${customUrl}</p>
-            <hr style="border: none; border-top: 1px solid #eee; margin: 30px 0;" />
-            <p style="font-size: 12px; color: #999;">Si vous n'êtes pas à l'origine de cette inscription, ignorez cet email en toute sécurité.</p>
-          </div>
-        `
-      });
-    }
-  },
-
-  // Vous pouvez ajouter d'autres méthodes d'authentification (OAuth, SMS, etc.) ici
-  plugins: [],
-
-  // Hooks pour chiffrer les tokens d'accès et de rafraîchissement avant de les stocker dans la base de données
-  databaseHooks: {
-    account: {
-      create: {
-        async before(account) {
-          const withEncryptedTokens = { ...account };
-          if (account.accessToken) {
-            const encryptedAccessToken = encryptToken(account.accessToken);
-            withEncryptedTokens.accessToken = encryptedAccessToken;
-          }
-          if (account.refreshToken) {
-            const encryptedRefreshToken = encryptToken(account.refreshToken);
-            withEncryptedTokens.refreshToken = encryptedRefreshToken;
-          }
-          return {
-            data: withEncryptedTokens
-          };
+  emailVerification: emailEnabled
+    ? {
+        sendOnSignUp: true,
+        sendOnSignIn: true,
+        expiresIn: 3600,
+        sendVerificationEmail: async ({ user, url }) => {
+          await sendAuthActionEmail({
+            to: user.email,
+            subject: `Vérifiez votre adresse email — ${appConfig.name}`,
+            heading: "Vérification de votre adresse email",
+            message: "Confirmez votre adresse email pour activer votre compte.",
+            actionLabel: "Vérifier mon email",
+            actionUrl: url
+          });
         }
       }
-    }
-  },
-
-  // Hooks pour envoyer un email de confirmation lors du changement d'adresse email
+    : undefined,
   user: {
+    additionalFields: {
+      theme: {
+        type: "string",
+        defaultValue: "system",
+        validator: { input: z.enum(["light", "dark", "system"]) }
+      },
+      locale: {
+        type: "string",
+        defaultValue: "fr-FR",
+        validator: { input: z.enum(["fr-FR", "en-US"]) }
+      }
+    },
     changeEmail: {
-      enabled: true,
-      sendChangeEmailConfirmation: async ({ user, newEmail, url }) => {
-        const name = user.name ?? user.email.split("@")[0];
-
-        await sendMail({
-          to: user.email, // Sent to the CURRENT email
-          subject: "Confirmez le changement d'email - Cart'All Starter",
-          text: `Bonjour ${name},\n\nVous avez demandé à changer votre adresse email vers : ${newEmail}\n\nPour confirmer ce changement, cliquez sur ce lien :\n${url}\n\nSi vous n'êtes pas à l'origine de cette demande, ignorez cet email et changez votre mot de passe immédiatement.`,
-          html: `
-            <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-              <h2 style="color: #333;">Changement d'adresse email</h2>
-              <p>Bonjour <strong>${name}</strong>,</p>
-              <p>Vous avez demandé à changer votre adresse email de :</p>
-              <p style="margin: 10px 0; padding: 10px; background: #f5f5f5; border-radius: 4px;">
-                <strong>${user.email}</strong><br/>
-                vers<br/>
-                <strong>${newEmail}</strong>
-              </p>
-              <p>Pour confirmer ce changement, cliquez sur le bouton ci-dessous :</p>
-              <p style="margin: 30px 0;">
-                <a href="${url}" style="background-color: #0070f3; color: white; padding: 12px 24px; text-decoration: none; border-radius: 5px; display: inline-block;">Confirmer le changement</a>
-              </p>
-              <p style="color: #666; font-size: 14px;">Ou copiez ce lien dans votre navigateur :</p>
-              <p style="color: #0070f3; word-break: break-all; font-size: 12px;">${url}</p>
-              <hr style="border: none; border-top: 1px solid #eee; margin: 30px 0;" />
-              <p style="font-size: 12px; color: #ff4444;">⚠️ Si vous n'êtes pas à l'origine de cette demande, <strong>ignorez cet email et changez votre mot de passe immédiatement</strong>.</p>
-            </div>
-          `
-        });
+      enabled: emailEnabled,
+      sendChangeEmailConfirmation: emailEnabled
+        ? async ({ user, newEmail, url }) => {
+            await sendAuthActionEmail({
+              to: user.email,
+              subject: `Confirmez le changement d'adresse — ${appConfig.name}`,
+              heading: "Changement d'adresse email",
+              message: `Confirmez le changement de votre adresse email vers ${newEmail}.`,
+              actionLabel: "Confirmer le changement",
+              actionUrl: url
+            });
+          }
+        : undefined
+    },
+    deleteUser: { enabled: true }
+  },
+  databaseHooks: {
+    user: {
+      delete: {
+        before: async (user) => preventUnsafeUserDeletion(user.id)
       }
     }
-  }
+  },
+  hooks: {
+    before: beforeAuthRequest,
+    after: afterAuthRequest
+  },
+  plugins: [
+    admin(),
+    organization({
+      ac: organizationAccessControl,
+      roles: organizationRoles,
+      organizationLimit: organizationLimits.organizationsPerUser,
+      membershipLimit: organizationLimits.membersPerOrganization,
+      invitationLimit: organizationLimits.pendingInvitationsPerOrganization,
+      invitationExpiresIn: organizationLimits.invitationExpiresInSeconds,
+      requireEmailVerificationOnInvitation: emailEnabled,
+      teams: {
+        enabled: true,
+        maximumTeams: organizationLimits.teamsPerOrganization,
+        maximumMembersPerTeam: organizationLimits.membersPerTeam
+      },
+      organizationHooks: {
+        beforeCreateInvitation: async () => {
+          if (!emailEnabled) {
+            throw APIError.from("BAD_REQUEST", {
+              code: "EMAIL_PROVIDER_REQUIRED",
+              message:
+                "Activez le fournisseur email pour envoyer une invitation."
+            });
+          }
+        }
+      },
+      sendInvitationEmail: emailEnabled
+        ? async ({ invitation, organization: invitedOrganization }) => {
+            await sendAuthActionEmail({
+              to: invitation.email,
+              subject: `Invitation à rejoindre ${invitedOrganization.name} — ${appConfig.name}`,
+              heading: `Rejoignez ${invitedOrganization.name}`,
+              message:
+                "Vous avez été invité à rejoindre cette organisation. Cette invitation expire dans 7 jours.",
+              actionLabel: "Accepter l'invitation",
+              actionUrl: `${env.APP_URL}/accept-invitation/${encodeURIComponent(invitation.id)}`
+            });
+          }
+        : undefined
+    })
+  ]
 });
 
-/**
- * Retrieves the current authentication session.
- *
- * @returns A promise that resolves to the current session object, or null if no session exists.
- *
- * @remarks
- * This function uses the auth API to fetch the session with the current request headers.
- * The headers are asynchronously retrieved and passed to the session retrieval method.
- *
- * @example
- * ```typescript
- * const session = await getSession();
- * if (session) {
- *   console.log('User is authenticated:', session.user);
- * }
- * ```
- */
 export async function getSession() {
-  return auth.api.getSession({
-    headers: await headers()
-  });
+  return auth.api.getSession({ headers: await headers() });
 }
 
 export type Session = typeof auth.$Infer.Session;

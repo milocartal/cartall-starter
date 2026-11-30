@@ -136,35 +136,35 @@
   }
 
   .lexical-content h1 {
-    @apply text-3xl font-bold mb-4 mt-6 first:mt-0 tracking-tight;
+    @apply mt-6 mb-4 text-3xl font-bold tracking-tight first:mt-0;
   }
 
   .lexical-content h2 {
-    @apply text-2xl font-bold mb-3 mt-5 first:mt-0 tracking-tight;
+    @apply mt-5 mb-3 text-2xl font-bold tracking-tight first:mt-0;
   }
 
   .lexical-content h3 {
-    @apply text-xl font-semibold mb-3 mt-4 first:mt-0 tracking-tight;
+    @apply mt-4 mb-3 text-xl font-semibold tracking-tight first:mt-0;
   }
 
   .lexical-content h4 {
-    @apply text-lg font-semibold mb-2 mt-3 first:mt-0;
+    @apply mt-3 mb-2 text-lg font-semibold first:mt-0;
   }
 
   .lexical-content h5 {
-    @apply text-base font-semibold mb-2 mt-3 first:mt-0;
+    @apply mt-3 mb-2 text-base font-semibold first:mt-0;
   }
 
   .lexical-content h6 {
-    @apply text-sm font-semibold mb-2 mt-2 first:mt-0;
+    @apply mt-2 mb-2 text-sm font-semibold first:mt-0;
   }
 
   .lexical-content ul {
-    @apply list-disc pl-6 mb-4 space-y-2;
+    @apply mb-4 list-disc space-y-2 pl-6;
   }
 
   .lexical-content ol {
-    @apply list-decimal pl-6 mb-4 space-y-2;
+    @apply mb-4 list-decimal space-y-2 pl-6;
   }
 
   .lexical-content li {
@@ -177,23 +177,23 @@
   }
 
   .lexical-content blockquote {
-    @apply border-l-4 border-muted-foreground/30 pl-4 italic text-muted-foreground my-4;
+    @apply border-muted-foreground/30 text-muted-foreground my-4 border-l-4 pl-4 italic;
   }
 
   .lexical-content pre {
-    @apply font-mono text-sm bg-muted rounded-md p-4 mb-4 overflow-x-auto border;
+    @apply bg-muted mb-4 overflow-x-auto rounded-md border p-4 font-mono text-sm;
   }
 
   .lexical-content code {
-    @apply font-mono text-sm bg-muted rounded px-1.5 py-0.5;
+    @apply bg-muted rounded px-1.5 py-0.5 font-mono text-sm;
   }
 
   .lexical-content pre code {
-    @apply bg-transparent p-0 rounded-none;
+    @apply rounded-none bg-transparent p-0;
   }
 
   .lexical-content a {
-    @apply text-primary underline underline-offset-2 hover:text-primary/80 transition-colors;
+    @apply text-primary hover:text-primary/80 underline underline-offset-2 transition-colors;
   }
 
   .lexical-content strong,
@@ -216,23 +216,23 @@
   }
 
   .lexical-content hr {
-    @apply my-6 border-border;
+    @apply border-border my-6;
   }
 
   .lexical-content img {
-    @apply rounded-lg max-w-full h-auto my-4;
+    @apply my-4 h-auto max-w-full rounded-lg;
   }
 
   .lexical-content table {
-    @apply w-full border-collapse mb-4;
+    @apply mb-4 w-full border-collapse;
   }
 
   .lexical-content th {
-    @apply bg-muted font-semibold text-left p-2 border border-border;
+    @apply bg-muted border-border border p-2 text-left font-semibold;
   }
 
   .lexical-content td {
-    @apply p-2 border border-border;
+    @apply border-border border p-2;
   }
 
   /* Alignement du texte */

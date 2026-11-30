@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function ForbiddenPage() {
   return (
-    <div className="from-background via-background to-muted/20 flex min-h-screen items-center justify-center bg-linear-to-br p-4 w-full">
+    <div className="from-background via-background to-muted/20 flex min-h-screen w-full items-center justify-center bg-linear-to-br p-4">
       <div className="w-full max-w-2xl text-center">
         <div className="mb-8 flex justify-center">
           <div className="relative">

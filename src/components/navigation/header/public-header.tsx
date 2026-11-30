@@ -1,6 +1,7 @@
 "use client";
 import type { Session } from "@/auth-client";
 import Link from "next/link";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 interface PublicHeaderProps {
   readonly session: Session | null;
@@ -31,6 +32,7 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({ session }) => {
           </Link>
         </nav>
         <div className="flex items-center gap-3">
+          <ThemeToggle persist={Boolean(session)} />
           {session ? (
             <>
               <Link

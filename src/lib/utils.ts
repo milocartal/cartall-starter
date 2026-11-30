@@ -1,54 +1,8 @@
-import sanitizeHtml from "sanitize-html";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
-import { env } from "@/env";
-import { createCipheriv, createDecipheriv, randomBytes } from "crypto";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
-}
-
-/**
- * Encrypt a token using AES-256-GCM
- */
-export function encryptToken(token: string): string {
-  const algorithm = "aes-256-gcm";
-  const key = Buffer.from(env.BETTER_AUTH_SECRET.padEnd(32, "0").slice(0, 32));
-  const iv = randomBytes(16);
-
-  const cipher = createCipheriv(algorithm, key, iv);
-  let encrypted = cipher.update(token, "utf8", "hex");
-  encrypted += cipher.final("hex");
-
-  const authTag = cipher.getAuthTag();
-
-  // Format: iv:authTag:encryptedData
-  return `${iv.toString("hex")}:${authTag.toString("hex")}:${encrypted}`;
-}
-
-/**
- * Decrypt a token that was encrypted with encryptToken
- */
-export function decryptToken(encryptedToken: string): string {
-  const algorithm = "aes-256-gcm";
-  const key = Buffer.from(env.BETTER_AUTH_SECRET.padEnd(32, "0").slice(0, 32));
-
-  const [ivHex, authTagHex, encrypted] = encryptedToken.split(":");
-
-  if (!ivHex || !authTagHex || !encrypted) {
-    throw new Error("Invalid encrypted token format");
-  }
-
-  const iv = Buffer.from(ivHex, "hex");
-  const authTag = Buffer.from(authTagHex, "hex");
-
-  const decipher = createDecipheriv(algorithm, key, iv);
-  decipher.setAuthTag(authTag);
-
-  let decrypted = decipher.update(encrypted, "hex", "utf8");
-  decrypted += decipher.final("utf8");
-
-  return decrypted;
 }
 
 /**
@@ -119,58 +73,4 @@ export function makeExcerpt(text: string, max = 200) {
       .replace(/\s+\S*$/, "")
       .trim() + "…"
   );
-}
-
-/**
- * Sanitizes HTML content by allowing only specific tags and attributes.
- *
- * @param contentHtml - The HTML string to be sanitized
- * @returns The sanitized HTML string with only allowed tags (default tags plus img) and specified attributes
- *
- * @remarks
- * Allowed tags include all default sanitizeHtml tags plus the 'img' tag.
- * Allowed attributes are:
- * - For 'a' tags: href, target, rel
- * - For 'img' tags: src, alt
- */
-export function sanitizeContent(html: string) {
-  return sanitizeHtml(html, {
-    allowedTags: [
-      "p",
-      "br",
-      "strong",
-      "em",
-      "u",
-      "s",
-      "blockquote",
-      "code",
-      "pre",
-      "ul",
-      "ol",
-      "li",
-      "h1",
-      "h2",
-      "h3",
-      "h4",
-      "h5",
-      "h6",
-      "a",
-      "img",
-      "hr",
-      "span"
-    ],
-    allowedAttributes: {
-      a: ["href", "target", "rel"],
-      img: ["src", "alt", "title"],
-      span: ["style"]
-    },
-    allowedSchemes: ["http", "https", "mailto"],
-    allowProtocolRelative: false,
-    transformTags: {
-      a: sanitizeHtml.simpleTransform("a", {
-        rel: "noopener noreferrer nofollow",
-        target: "_blank"
-      })
-    }
-  });
 }

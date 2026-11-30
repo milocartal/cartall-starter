@@ -8,13 +8,10 @@ import {
 } from "@/components/ui/card";
 import {
   BookOpen,
-  Users,
   TrendingUp,
   Sparkles,
   ArrowRight,
-  FileText,
-  Settings,
-  User
+  FileText
 } from "lucide-react";
 import { Header } from "@/components/navigation";
 import { getSession } from "@/auth";
@@ -32,42 +29,16 @@ import Link from "next/link";
 export default async function DashboardPage() {
   const session = await getSession();
 
-  // Récupérer les données réelles
-  const [articles, users] = await Promise.all([
-    api.article.getAll(),
-    api.user.list()
-  ]);
-
-  // Calculer les statistiques
-  const publishedArticles = articles.filter(
-    (article) => article.status === "PUBLISHED"
-  );
-
-  // Calculer la croissance ce mois (articles publiés ce mois vs total)
-  const now = new Date();
-  const firstDayOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-
-  const articlesThisMonth = publishedArticles.filter((article) => {
-    if (!article.publishedAt) return false;
-    return new Date(article.publishedAt) >= firstDayOfMonth;
-  });
-
-  const articlesLastMonth = publishedArticles.filter((article) => {
-    if (!article.publishedAt) return false;
-    const publishDate = new Date(article.publishedAt);
-    const lastMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-    const lastMonthEnd = firstDayOfMonth;
-    return publishDate >= lastMonthStart && publishDate < lastMonthEnd;
-  });
+  const overview = await api.article.mineOverview();
 
   const growthRate =
-    articlesLastMonth.length > 0
+    overview.publishedLastMonth > 0
       ? Math.round(
-          ((articlesThisMonth.length - articlesLastMonth.length) /
-            articlesLastMonth.length) *
+          ((overview.publishedThisMonth - overview.publishedLastMonth) /
+            overview.publishedLastMonth) *
             100
         )
-      : articlesThisMonth.length > 0
+      : overview.publishedThisMonth > 0
         ? 100
         : 0;
 
@@ -75,18 +46,17 @@ export default async function DashboardPage() {
   const stats = [
     {
       title: "Articles publiés",
-      value: publishedArticles.length.toString(),
-      description: `+${articlesThisMonth.length} ce mois`,
+      value: overview.published.toString(),
+      description: `+${overview.publishedThisMonth} ce mois`,
       icon: BookOpen,
       color: "text-blue-600",
       bgColor: "bg-blue-50 dark:bg-blue-950"
     },
     {
-      title: "Utilisateurs",
-      value: users.length.toString(),
-      description:
-        users.length > 1 ? "Utilisateurs actifs" : "Utilisateur actif",
-      icon: Users,
+      title: "Brouillons",
+      value: overview.drafts.toString(),
+      description: "À finaliser",
+      icon: FileText,
       color: "text-green-600",
       bgColor: "bg-green-50 dark:bg-green-950"
     },
@@ -110,17 +80,17 @@ export default async function DashboardPage() {
       color: "text-blue-600"
     },
     {
-      title: "Profil",
-      description: "Gérer votre compte",
-      icon: User,
-      href: "/app/profile",
+      title: "Mes articles",
+      description: "Gérer mes contenus",
+      icon: BookOpen,
+      href: "/app/articles",
       color: "text-green-600"
     },
     {
-      title: "Paramètres",
-      description: "Configurer l'application",
-      icon: Settings,
-      href: "/app/settings",
+      title: "Articles publics",
+      description: "Voir le site public",
+      icon: BookOpen,
+      href: "/articles",
       color: "text-purple-600"
     }
   ];
@@ -172,12 +142,12 @@ export default async function DashboardPage() {
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {quickActions.map((action) => (
               <Link key={action.title} href={action.href}>
-                <Card className="transition-all hover:shadow-md hover:border-primary cursor-pointer h-full">
+                <Card className="hover:border-primary h-full cursor-pointer transition-all hover:shadow-md">
                   <CardHeader>
                     <div className="flex items-start justify-between">
                       <div className="space-y-2">
                         <div
-                          className={`rounded-full p-3 w-fit ${action.color === "text-blue-600" ? "bg-blue-50 dark:bg-blue-950" : action.color === "text-green-600" ? "bg-green-50 dark:bg-green-950" : "bg-purple-50 dark:bg-purple-950"}`}
+                          className={`w-fit rounded-full p-3 ${action.color === "text-blue-600" ? "bg-blue-50 dark:bg-blue-950" : action.color === "text-green-600" ? "bg-green-50 dark:bg-green-950" : "bg-purple-50 dark:bg-purple-950"}`}
                         >
                           <action.icon className={`h-5 w-5 ${action.color}`} />
                         </div>
@@ -186,7 +156,7 @@ export default async function DashboardPage() {
                         </CardTitle>
                         <CardDescription>{action.description}</CardDescription>
                       </div>
-                      <ArrowRight className="h-5 w-5 text-muted-foreground" />
+                      <ArrowRight className="text-muted-foreground h-5 w-5" />
                     </div>
                   </CardHeader>
                 </Card>
@@ -250,7 +220,7 @@ export default async function DashboardPage() {
                 </Link>
               </Button>
               <Button variant="outline" asChild>
-                <Link href="/app/profile">Voir mon profil</Link>
+                <Link href="/articles">Voir les articles publics</Link>
               </Button>
             </div>
           </CardContent>
@@ -265,48 +235,39 @@ export default async function DashboardPage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            {publishedArticles.length > 0 ? (
+            {overview.recent.length > 0 ? (
               <div className="space-y-4">
-                {publishedArticles
-                  .sort((a, b) => {
-                    if (!a.publishedAt || !b.publishedAt) return 0;
-                    return (
-                      new Date(b.publishedAt).getTime() -
-                      new Date(a.publishedAt).getTime()
-                    );
-                  })
-                  .slice(0, 5)
-                  .map((article) => (
-                    <div
-                      key={article.id}
-                      className="flex items-start gap-3 border-b last:border-0 pb-3 last:pb-0"
-                    >
-                      <div className="rounded-full p-2 bg-blue-50 dark:bg-blue-950">
-                        <BookOpen className="h-4 w-4 text-blue-600" />
-                      </div>
-                      <div className="flex-1 space-y-1">
-                        <p className="font-medium text-sm">{article.title}</p>
-                        <p className="text-muted-foreground text-xs">
-                          Publié le{" "}
-                          {article.publishedAt
-                            ? new Date(article.publishedAt).toLocaleDateString(
-                                "fr-FR",
-                                {
-                                  day: "numeric",
-                                  month: "long",
-                                  year: "numeric"
-                                }
-                              )
-                            : "Date inconnue"}
-                        </p>
-                      </div>
-                      <Badge variant="outline" className="text-xs">
-                        {article.status === "PUBLISHED"
-                          ? "Publié"
-                          : article.status}
-                      </Badge>
+                {overview.recent.map((article) => (
+                  <div
+                    key={article.id}
+                    className="flex items-start gap-3 border-b pb-3 last:border-0 last:pb-0"
+                  >
+                    <div className="rounded-full bg-blue-50 p-2 dark:bg-blue-950">
+                      <BookOpen className="h-4 w-4 text-blue-600" />
                     </div>
-                  ))}
+                    <div className="flex-1 space-y-1">
+                      <p className="text-sm font-medium">{article.title}</p>
+                      <p className="text-muted-foreground text-xs">
+                        Publié le{" "}
+                        {article.publishedAt
+                          ? new Date(article.publishedAt).toLocaleDateString(
+                              "fr-FR",
+                              {
+                                day: "numeric",
+                                month: "long",
+                                year: "numeric"
+                              }
+                            )
+                          : "Date inconnue"}
+                      </p>
+                    </div>
+                    <Badge variant="outline" className="text-xs">
+                      {article.status === "PUBLISHED"
+                        ? "Publié"
+                        : article.status}
+                    </Badge>
+                  </div>
+                ))}
               </div>
             ) : (
               <div className="flex items-center justify-center py-8">

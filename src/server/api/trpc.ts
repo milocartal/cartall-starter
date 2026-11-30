@@ -8,11 +8,14 @@
  */
 
 import { initTRPC, TRPCError } from "@trpc/server";
+import { randomUUID } from "node:crypto";
 import superjson from "superjson";
-import { ZodError } from "zod";
+import { z, ZodError } from "zod";
 
-import { getSession } from "@/auth";
+import { auth } from "@/auth";
 import { db } from "@/server/db";
+import { isGlobalAdmin } from "@/modules/auth/permissions";
+import { logger } from "@/server/logger";
 
 /**
  * 1. CONTEXT
@@ -27,11 +30,12 @@ import { db } from "@/server/db";
  * @see https://trpc.io/docs/server/context
  */
 export const createTRPCContext = async (opts: { headers: Headers }) => {
-  const session = await getSession();
+  const session = await auth.api.getSession({ headers: opts.headers });
 
   return {
     db,
     session,
+    requestId: opts.headers.get("x-request-id") ?? randomUUID(),
     ...opts
   };
 };
@@ -46,11 +50,18 @@ export const createTRPCContext = async (opts: { headers: Headers }) => {
 const t = initTRPC.context<typeof createTRPCContext>().create({
   transformer: superjson,
   errorFormatter({ shape, error }) {
+    const isInternalError = error.code === "INTERNAL_SERVER_ERROR";
     return {
       ...shape,
+      message: isInternalError
+        ? "Une erreur interne est survenue."
+        : shape.message,
       data: {
         ...shape.data,
-        zodError: error.cause instanceof ZodError ? error.cause.flatten() : null
+        zodError:
+          error.code === "BAD_REQUEST" && error.cause instanceof ZodError
+            ? error.cause.flatten()
+            : null
       }
     };
   }
@@ -83,7 +94,7 @@ export const createTRPCRouter = t.router;
  * You can remove this if you don't like it, but it can help catch unwanted waterfalls by simulating
  * network latency that would occur in production but not in local development.
  */
-const timingMiddleware = t.middleware(async ({ next, path }) => {
+const timingMiddleware = t.middleware(async ({ ctx, next, path }) => {
   const start = Date.now();
 
   if (t._config.isDev) {
@@ -95,7 +106,10 @@ const timingMiddleware = t.middleware(async ({ next, path }) => {
   const result = await next();
 
   const end = Date.now();
-  console.log(`[TRPC] ${path} took ${end - start}ms to execute`);
+  logger.info(
+    { path, durationMs: end - start, requestId: ctx.requestId },
+    "tRPC request completed"
+  );
 
   return result;
 });
@@ -130,3 +144,51 @@ export const protectedProcedure = t.procedure
       }
     });
   });
+
+export const adminProcedure = protectedProcedure.use(({ ctx, next }) => {
+  if (!isGlobalAdmin(ctx.session.user.role)) {
+    throw new TRPCError({ code: "FORBIDDEN" });
+  }
+  return next({ ctx });
+});
+
+const organizationScope = z.object({ organizationId: z.string().min(1) });
+
+/**
+ * Requires an explicit organization id and verifies membership before the
+ * procedure can access organization-scoped data. Never infer this boundary
+ * from a client-controlled active organization cookie.
+ */
+export const organizationProcedure = protectedProcedure.use(
+  async ({ ctx, next, getRawInput }) => {
+    const parsed = organizationScope.safeParse(await getRawInput());
+    if (!parsed.success) {
+      throw new TRPCError({
+        code: "BAD_REQUEST",
+        message: "L'organisation est requise."
+      });
+    }
+
+    const member = await ctx.db.member.findUnique({
+      where: {
+        organizationId_userId: {
+          organizationId: parsed.data.organizationId,
+          userId: ctx.session.user.id
+        }
+      }
+    });
+    if (!member) throw new TRPCError({ code: "FORBIDDEN" });
+
+    return next({ ctx: { ...ctx, member } });
+  }
+);
+
+export const organizationManagerProcedure = organizationProcedure.use(
+  ({ ctx, next }) => {
+    const roles = ctx.member.role.split(",").map((role) => role.trim());
+    if (!roles.some((role) => role === "owner" || role === "admin")) {
+      throw new TRPCError({ code: "FORBIDDEN" });
+    }
+    return next({ ctx });
+  }
+);

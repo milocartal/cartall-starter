@@ -34,17 +34,20 @@ import {
 } from "@/components/ui/collapsible";
 import { SidebarUserNav } from "./navbar-footer";
 import type { ExclusiveNavLink, NavLink } from "./type";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 interface NavbarBaseProps {
   readonly session: Session | null;
   readonly links: ExclusiveNavLink[][];
   readonly basePage?: string;
+  readonly footerContent?: React.ReactNode;
 }
 
 export const NavbarBase: React.FC<NavbarBaseProps> = ({
   session,
   links,
-  basePage
+  basePage,
+  footerContent
 }) => {
   const { open, isMobile, setOpenMobile } = useSidebar();
 
@@ -82,6 +85,10 @@ export const NavbarBase: React.FC<NavbarBaseProps> = ({
       </SidebarContent>
 
       <SidebarFooter>
+        {footerContent}
+        <div className="flex justify-end px-2 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
+          <ThemeToggle persist={Boolean(session)} />
+        </div>
         <SidebarUserNav session={session} />
       </SidebarFooter>
       <SidebarRail />
