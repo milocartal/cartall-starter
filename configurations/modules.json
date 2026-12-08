@@ -1,0 +1,397 @@
+{
+  "modules": [
+    {
+      "id": "core",
+      "requires": [],
+      "paths": [
+        "src/app/layout.tsx",
+        "src/app/globals.css",
+        "src/config",
+        "src/lib/utils.ts",
+        "src/env.ts"
+      ],
+      "npm": [
+        "next",
+        "react",
+        "react-dom",
+        "zod",
+        "@t3-oss/env-nextjs",
+        "tailwindcss"
+      ],
+      "env": ["APP_URL", "NEXT_PUBLIC_APP_URL"],
+      "assemblyPoints": ["next.config.ts", "src/config/app.ts"]
+    },
+    {
+      "id": "database-trpc",
+      "requires": ["core"],
+      "paths": [
+        "prisma/schema/base.prisma",
+        "src/server/db.ts",
+        "src/server/api/trpc.ts",
+        "src/trpc"
+      ],
+      "npm": [
+        "prisma",
+        "@prisma/client",
+        "@prisma/adapter-pg",
+        "pg",
+        "@trpc/server",
+        "@trpc/client",
+        "superjson"
+      ],
+      "env": ["DATABASE_URL"],
+      "assemblyPoints": [
+        "prisma.config.ts",
+        "src/server/api/root.ts",
+        "src/app/api/trpc/[trpc]/route.ts"
+      ]
+    },
+    {
+      "id": "design-system",
+      "requires": ["core"],
+      "paths": [
+        "src/components/ui",
+        "src/components/design-system",
+        "src/modules/design-system"
+      ],
+      "npm": [
+        "radix-ui",
+        "lucide-react",
+        "class-variance-authority",
+        "clsx",
+        "tailwind-merge"
+      ],
+      "env": [],
+      "tests": ["tests/e2e/accessibility.spec.ts"],
+      "assemblyPoints": ["src/app/app/components/page.tsx"]
+    },
+    {
+      "id": "data-table",
+      "requires": ["design-system"],
+      "paths": ["src/components/data-table.tsx", "src/lib/table-query.ts"],
+      "npm": ["@tanstack/react-table"],
+      "env": [],
+      "assemblyPoints": []
+    },
+    {
+      "id": "email",
+      "requires": ["core"],
+      "paths": ["src/modules/email", "src/lib/mailer.ts"],
+      "npm": ["resend", "react-email"],
+      "env": [
+        "EMAIL_PROVIDER",
+        "RESEND_API_KEY",
+        "RESEND_FROM_EMAIL",
+        "RESEND_FROM_NAME"
+      ],
+      "scripts": ["email:dev"],
+      "assemblyPoints": []
+    },
+    {
+      "id": "audit",
+      "requires": ["database-trpc"],
+      "paths": [
+        "src/modules/audit",
+        "prisma/schema/audit.prisma",
+        "src/server/api/routers/audit.ts"
+      ],
+      "npm": ["pino"],
+      "env": ["AUDIT_RETENTION_DAYS", "LOG_LEVEL"],
+      "migrations": [
+        "20261129200000_add_audit_log",
+        "20261130150000_protect_audit_logs"
+      ],
+      "prismaCouplings": ["auth"],
+      "scripts": ["audit:purge"],
+      "tests": ["tests/integration/audit-retention.test.ts"],
+      "assemblyPoints": ["src/server/logger.ts"]
+    },
+    {
+      "id": "auth",
+      "requires": ["database-trpc", "design-system", "email", "audit"],
+      "paths": [
+        "src/modules/auth",
+        "src/auth.ts",
+        "src/auth-client.ts",
+        "prisma/schema/auth.prisma",
+        "src/app/(auth)",
+        "src/app/api/auth/[...all]/route.ts",
+        "src/app/app/settings/page.tsx"
+      ],
+      "npm": [
+        "better-auth",
+        "@better-auth/passkey",
+        "react-hook-form",
+        "@hookform/resolvers"
+      ],
+      "env": [
+        "BETTER_AUTH_SECRET",
+        "BETTER_AUTH_URL",
+        "AUTH_REGISTRATION",
+        "AUTH_TWO_FACTOR_ENABLED",
+        "AUTH_PASSKEY_ENABLED",
+        "AUTH_PASSKEY_RP_ID",
+        "AUTH_GITHUB_CLIENT_ID",
+        "AUTH_GITHUB_CLIENT_SECRET",
+        "AUTH_GOOGLE_CLIENT_ID",
+        "AUTH_GOOGLE_CLIENT_SECRET"
+      ],
+      "betterAuthPlugins": ["admin", "twoFactor", "passkey"],
+      "models": [
+        "User",
+        "Session",
+        "Account",
+        "Verification",
+        "RateLimit",
+        "TwoFactor",
+        "Passkey"
+      ],
+      "prismaCouplings": [
+        "audit",
+        "articles",
+        "organizations",
+        "storage",
+        "billing"
+      ],
+      "migrations": [
+        "20261129000000_baseline",
+        "20261129100000_add_better_auth_admin",
+        "20261130090000_add_database_rate_limit",
+        "20261130110000_add_user_preferences",
+        "20261208100000_add_advanced_auth"
+      ],
+      "tests": [
+        "tests/integration/auth-governance.test.ts",
+        "tests/integration/advanced-auth.test.ts",
+        "tests/e2e/advanced-auth.spec.ts"
+      ],
+      "assemblyPoints": [
+        "src/auth.ts",
+        "src/auth-client.ts",
+        "src/app/app/layout.tsx"
+      ]
+    },
+    {
+      "id": "organizations",
+      "requires": ["auth", "email", "audit", "data-table"],
+      "paths": [
+        "src/modules/organizations",
+        "prisma/schema/organizations.prisma",
+        "src/server/api/routers/organization.ts",
+        "src/app/app/organizations",
+        "src/app/accept-invitation"
+      ],
+      "npm": ["better-auth"],
+      "env": [],
+      "betterAuthPlugins": ["organization", "teams"],
+      "models": ["Organization", "Member", "Invitation", "Team", "TeamMember"],
+      "prismaCouplings": ["auth", "storage", "billing"],
+      "migrations": ["20261130130000_add_organizations_and_teams"],
+      "tests": [
+        "tests/integration/organizations.test.ts",
+        "tests/integration/invitation-registration.test.ts",
+        "tests/e2e/business-journeys.spec.ts"
+      ],
+      "navigation": ["/app/organizations"],
+      "assemblyPoints": [
+        "src/auth.ts",
+        "src/auth-client.ts",
+        "src/config/navigation.ts"
+      ]
+    },
+    {
+      "id": "admin",
+      "requires": ["auth", "audit", "data-table", "organizations"],
+      "paths": [
+        "src/modules/admin",
+        "src/app/(admin)",
+        "src/server/api/routers/admin.ts",
+        "src/server/api/routers/user.ts"
+      ],
+      "npm": [],
+      "env": ["SEED_ADMIN_EMAIL"],
+      "navigation": ["/admin"],
+      "tests": [
+        "tests/integration/auth-governance.test.ts",
+        "tests/e2e/business-journeys.spec.ts"
+      ],
+      "assemblyPoints": ["src/config/navigation.ts", "prisma/seed.ts"]
+    },
+    {
+      "id": "editor",
+      "requires": ["design-system"],
+      "paths": ["src/modules/editor"],
+      "npm": [
+        "lexical",
+        "@lexical/react",
+        "@lexical/html",
+        "@lexical/markdown"
+      ],
+      "env": [],
+      "tests": ["tests/unit/editor-schema.test.ts"],
+      "assemblyPoints": []
+    },
+    {
+      "id": "articles",
+      "requires": ["auth", "editor", "data-table"],
+      "paths": [
+        "src/modules/articles",
+        "prisma/schema/articles.prisma",
+        "src/server/api/routers/article.ts",
+        "src/app/app/articles",
+        "src/app/(public)/articles"
+      ],
+      "npm": ["sanitize-html"],
+      "env": [],
+      "models": ["Article"],
+      "prismaCouplings": ["auth", "storage"],
+      "migrations": ["20261129000000_baseline"],
+      "navigation": ["/app/articles", "/articles"],
+      "tests": [
+        "tests/unit/articles.test.ts",
+        "tests/integration/permissions.test.ts",
+        "tests/e2e/business-journeys.spec.ts"
+      ],
+      "assemblyPoints": [
+        "src/server/api/root.ts",
+        "src/config/navigation.ts",
+        "src/app/page.tsx"
+      ]
+    },
+    {
+      "id": "storage",
+      "requires": ["auth", "organizations", "articles"],
+      "paths": [
+        "src/modules/storage",
+        "prisma/schema/storage.prisma",
+        "src/server/api/routers/storage.ts",
+        "src/app/api/files/[id]/route.ts"
+      ],
+      "npm": [
+        "@aws-sdk/client-s3",
+        "@aws-sdk/s3-request-presigner",
+        "file-type"
+      ],
+      "env": [
+        "STORAGE_PROVIDER",
+        "S3_ENDPOINT",
+        "S3_REGION",
+        "S3_BUCKET",
+        "S3_ACCESS_KEY_ID",
+        "S3_SECRET_ACCESS_KEY",
+        "S3_FORCE_PATH_STYLE",
+        "STORAGE_MAX_FILE_SIZE_MB",
+        "STORAGE_MAX_CONCURRENT_VALIDATIONS",
+        "STORAGE_USER_MAX_FILES",
+        "STORAGE_USER_MAX_BYTES_MB",
+        "STORAGE_ORGANIZATION_MAX_FILES",
+        "STORAGE_ORGANIZATION_MAX_BYTES_MB"
+      ],
+      "models": ["File"],
+      "prismaCouplings": ["auth", "organizations", "articles"],
+      "migrations": [
+        "20261130170000_add_storage",
+        "20261207100000_harden_storage_lifecycle",
+        "20261208110000_add_article_images"
+      ],
+      "scripts": ["storage:cleanup", "storage:verify"],
+      "dockerTargets": ["maintenance"],
+      "tests": [
+        "tests/unit/storage-validation.test.ts",
+        "tests/integration/storage-garage.test.ts"
+      ],
+      "assemblyPoints": [
+        "src/server/api/root.ts",
+        "compose.yaml",
+        "src/modules/editor/components/toolbar.tsx"
+      ]
+    },
+    {
+      "id": "billing",
+      "requires": ["auth", "organizations", "audit", "admin"],
+      "paths": [
+        "src/modules/billing",
+        "prisma/schema/billing.prisma",
+        "src/server/api/routers/billing.ts",
+        "src/app/app/billing",
+        "src/app/app/organizations/[id]/billing",
+        "src/app/(admin)/admin/entitlements"
+      ],
+      "npm": ["stripe", "@better-auth/stripe"],
+      "env": [
+        "BILLING_PROVIDER",
+        "STRIPE_SECRET_KEY",
+        "STRIPE_WEBHOOK_SECRET",
+        "STRIPE_PRO_PRICE_ID",
+        "STRIPE_BUSINESS_PRICE_ID",
+        "BILLING_TRIAL_DAYS"
+      ],
+      "betterAuthPlugins": ["stripe"],
+      "models": ["Subscription", "ManualEntitlement", "BillingWebhookEvent"],
+      "prismaCouplings": ["auth", "organizations"],
+      "migrations": [
+        "20261207130000_add_billing",
+        "20261207131000_add_billing_webhook_claims"
+      ],
+      "navigation": ["/app/billing", "/admin/entitlements"],
+      "tests": [
+        "tests/integration/billing.test.ts",
+        "tests/integration/billing-webhook.test.ts"
+      ],
+      "assemblyPoints": [
+        "src/auth.ts",
+        "src/auth-client.ts",
+        "src/config/navigation.ts"
+      ]
+    },
+    {
+      "id": "pdf",
+      "requires": ["core"],
+      "paths": ["src/modules/pdf", "src/app/api/pdf/example/route.ts"],
+      "npm": ["puppeteer-core"],
+      "env": [
+        "PDF_PROVIDER",
+        "PDF_CHROMIUM_EXECUTABLE_PATH",
+        "PDF_MAX_CONCURRENT",
+        "PDF_TIMEOUT_MS",
+        "PDF_MAX_HTML_KB",
+        "PDF_MAX_OUTPUT_MB",
+        "PDF_ALLOW_REMOTE_RESOURCES",
+        "PDF_ALLOWED_REMOTE_HOSTS"
+      ],
+      "dockerTargets": ["pdf-runner"],
+      "tests": [
+        "tests/unit/pdf-security.test.ts",
+        "tests/integration/pdf-generation.test.ts"
+      ],
+      "assemblyPoints": ["Dockerfile"]
+    },
+    {
+      "id": "docker",
+      "requires": ["core"],
+      "paths": ["Dockerfile", "compose.yaml"],
+      "npm": [],
+      "env": [],
+      "dockerTargets": ["runner", "migration", "maintenance", "pdf-runner"],
+      "tests": ["tests/e2e/health.spec.ts"],
+      "assemblyPoints": [".github/workflows/ci.yml"]
+    }
+  ],
+  "providerRequirements": {
+    "resend": ["RESEND_API_KEY", "RESEND_FROM_EMAIL", "RESEND_FROM_NAME"],
+    "s3": [
+      "S3_ENDPOINT",
+      "S3_REGION",
+      "S3_BUCKET",
+      "S3_ACCESS_KEY_ID",
+      "S3_SECRET_ACCESS_KEY"
+    ],
+    "stripe": [
+      "STRIPE_SECRET_KEY",
+      "STRIPE_WEBHOOK_SECRET",
+      "STRIPE_PRO_PRICE_ID",
+      "STRIPE_BUSINESS_PRICE_ID"
+    ],
+    "puppeteer": ["PDF_CHROMIUM_EXECUTABLE_PATH"]
+  }
+}

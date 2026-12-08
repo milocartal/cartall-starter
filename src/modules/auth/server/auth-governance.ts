@@ -10,8 +10,10 @@ import { randomUUID } from "node:crypto";
 import { writeAuditLogReliable } from "@/modules/audit/server/audit.service";
 import {
   getAdminAuditEvent,
+  getAuthSecurityAuditEvent,
   getOrganizationAuditEvent
 } from "@/modules/auth/audit-events";
+import { getBillingAuditEvent } from "@/modules/billing/audit-events";
 import { env } from "@/env";
 import { db } from "@/server/db";
 import { logger } from "@/server/logger";
@@ -164,7 +166,9 @@ export const beforeAuthRequest = createAuthMiddleware(async (ctx) => {
 export const afterAuthRequest = createAuthMiddleware(async (ctx) => {
   const event =
     getAdminAuditEvent(ctx.path, ctx.body) ??
-    getOrganizationAuditEvent(ctx.path, ctx.body);
+    getAuthSecurityAuditEvent(ctx.path, ctx.body) ??
+    getOrganizationAuditEvent(ctx.path, ctx.body) ??
+    getBillingAuditEvent(ctx.path, ctx.body);
   if (!event || !requestSucceeded(ctx.context.returned)) return;
 
   const session = await getAuthoritativeSessionFromCtx(ctx);
@@ -182,7 +186,12 @@ export const afterAuthRequest = createAuthMiddleware(async (ctx) => {
       organizationId: target.organizationId,
       action: event.action,
       resourceType: event.resourceType,
-      resourceId: target.resourceId,
+      resourceId:
+        target.resourceId ??
+        (event.resourceType === "subscription" ||
+        event.action.startsWith("security.two-factor.")
+          ? session.user.id
+          : undefined),
       metadata: event.metadata,
       requestId: ctx.headers?.get("x-request-id") ?? randomUUID()
     });
@@ -199,10 +208,25 @@ export const afterAuthRequest = createAuthMiddleware(async (ctx) => {
 });
 
 export async function preventUnsafeUserDeletion(userId: string) {
-  const [articleCount, soleOwnedOrganizations] = await Promise.all([
-    db.article.count({ where: { authorId: userId } }),
-    findSoleOwnedOrganizations(userId)
-  ]);
+  const [articleCount, soleOwnedOrganizations, activeSubscriptionCount] =
+    await Promise.all([
+      db.article.count({ where: { authorId: userId } }),
+      findSoleOwnedOrganizations(userId),
+      db.subscription.count({
+        where: {
+          referenceId: userId,
+          status: { in: ["active", "trialing", "past_due", "unpaid", "paused"] }
+        }
+      })
+    ]);
+
+  if (activeSubscriptionCount > 0) {
+    throw APIError.from("BAD_REQUEST", {
+      code: "USER_HAS_ACTIVE_SUBSCRIPTION",
+      message:
+        "Résiliez l'abonnement actif et attendez sa clôture avant de supprimer le compte."
+    });
+  }
 
   if (soleOwnedOrganizations.length > 0) {
     throw APIError.from("BAD_REQUEST", {

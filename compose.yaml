@@ -16,5 +16,24 @@ services:
       timeout: 5s
       retries: 10
 
+  garage:
+    image: dxflrs/garage:v2.6.0
+    profiles: [storage]
+    restart: unless-stopped
+    command: ["/garage", "server", "--single-node", "--default-bucket"]
+    environment:
+      GARAGE_DEFAULT_ACCESS_KEY: GK00000000000000000000000000000000
+      GARAGE_DEFAULT_SECRET_KEY: garage-integration-secret-key
+      GARAGE_DEFAULT_BUCKET: cartall-test
+    ports:
+      - "3900:3900"
+      - "3903:3903"
+    volumes:
+      - ./tests/fixtures/garage/garage.toml:/etc/garage.toml:ro
+      - garage-metadata:/var/lib/garage/meta
+      - garage-data:/var/lib/garage/data
+
 volumes:
   postgres-data:
+  garage-metadata:
+  garage-data:

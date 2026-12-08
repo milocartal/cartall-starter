@@ -6,7 +6,8 @@ const validArticle = {
   title: "Article de démonstration",
   bodyTxt: "Contenu",
   bodyHtml: "<p>Contenu</p>",
-  bodyJson: '{"root":{}}',
+  bodyJson:
+    '{"root":{"children":[{"children":[{"text":"Contenu","type":"text","version":1}],"type":"paragraph","version":1}],"type":"root","version":1}}',
   status: "DRAFT" as const
 };
 

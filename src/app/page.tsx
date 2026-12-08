@@ -35,11 +35,11 @@ export default async function Home() {
     <div className="flex min-h-screen w-full flex-col bg-linear-to-b from-zinc-50 to-white dark:from-zinc-950 dark:to-black">
       {/* Header */}
       <header className="border-b border-zinc-200 dark:border-zinc-800">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-6 py-4 sm:flex-row">
           <h2 className="text-xl font-bold text-zinc-900 dark:text-zinc-50">
             {appConfig.name}
           </h2>
-          <nav className="flex gap-4">
+          <nav className="flex flex-wrap justify-center gap-2 sm:gap-4">
             <ThemeToggle persist={Boolean(session)} />
             {session ? (
               <>
@@ -88,7 +88,7 @@ export default async function Home() {
               Simple, moderne et prêt à être validé pour votre production.
             </span>
           </p>
-          <div className="mt-10 flex items-center justify-center gap-4">
+          <div className="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row">
             <ShadLink
               href="/register"
               variant={"default"}

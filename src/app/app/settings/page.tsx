@@ -5,6 +5,7 @@ import { DeleteAccountSettings } from "@/modules/auth/components/delete-account-
 import { PreferencesSettings } from "@/modules/auth/components/preferences-settings";
 import { ProfileSettings } from "@/modules/auth/components/profile-settings";
 import { SecuritySettings } from "@/modules/auth/components/security-settings";
+import { AdvancedSecuritySettings } from "@/modules/auth/components/advanced-security-settings";
 import { SessionsSettings } from "@/modules/auth/components/sessions-settings";
 import { db } from "@/server/db";
 import { env } from "@/env";
@@ -26,7 +27,8 @@ export default async function SettingsPage() {
         email: true,
         image: true,
         theme: true,
-        locale: true
+        locale: true,
+        twoFactorEnabled: true
       }
     }),
     db.article.count({ where: { authorId: session.user.id } }),
@@ -55,6 +57,11 @@ export default async function SettingsPage() {
             storageEnabled={env.STORAGE_PROVIDER === "s3"}
           />
           <SecuritySettings />
+          <AdvancedSecuritySettings
+            twoFactorEnabled={user.twoFactorEnabled === true}
+            twoFactorAvailable={env.AUTH_TWO_FACTOR_ENABLED}
+            passkeyAvailable={env.AUTH_PASSKEY_ENABLED}
+          />
           <SessionsSettings currentSessionId={session.session.id} />
           <PreferencesSettings initialTheme={theme} initialLocale={locale} />
           <DeleteAccountSettings

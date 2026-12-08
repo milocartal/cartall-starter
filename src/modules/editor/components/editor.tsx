@@ -24,6 +24,7 @@ import { CodeNode } from "@lexical/code";
 import Toolbar from "./toolbar";
 import { $getRoot, type EditorState, type LexicalEditor } from "lexical";
 import { useMemo } from "react";
+import { ImageNode } from "./image-node";
 
 /**
  * Propriétés du composant CustomLexicalEditor.
@@ -41,6 +42,7 @@ export type LexicalEditorProps = {
   onChangeHTML?: (html: string) => void; // callback à chaque modif
   onChangeText?: (text: string) => void; // callback à chaque modif
   placeholder?: string;
+  storageEnabled?: boolean;
 };
 
 /**
@@ -110,7 +112,8 @@ export default function CustomLexicalEditor({
   onChangeJSON,
   onChangeHTML,
   onChangeText,
-  placeholder = "Écris ton contenu…"
+  placeholder = "Écris ton contenu…",
+  storageEnabled = false
 }: LexicalEditorProps) {
   const initialConfig = useMemo(
     () => ({
@@ -125,7 +128,8 @@ export default function CustomLexicalEditor({
         ListItemNode,
         LinkNode,
         AutoLinkNode,
-        CodeNode
+        CodeNode,
+        ImageNode
       ],
       editorState: (editor: LexicalEditor) => {
         if (initialContent) {
@@ -157,7 +161,7 @@ export default function CustomLexicalEditor({
   return (
     <div className="rounded border">
       <LexicalComposer initialConfig={initialConfig}>
-        <Toolbar />
+        <Toolbar storageEnabled={storageEnabled} />
         <div className="relative p-3">
           <RichTextPlugin
             contentEditable={

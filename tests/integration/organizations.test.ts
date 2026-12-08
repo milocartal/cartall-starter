@@ -5,7 +5,8 @@ import { createCaller } from "@/server/api/root";
 import { db } from "@/server/db";
 import {
   canManageStoredFile,
-  canReadStoredFile
+  canReadStoredFile,
+  listFiles
 } from "@/modules/storage/server/storage.service";
 
 const runId = randomUUID();
@@ -279,6 +280,31 @@ describe("organization and team isolation", () => {
         organizationId: ownerOrganizationId
       }
     });
+    const avatarFile = await db.file.create({
+      data: {
+        key: `tests/${runId}/avatar.png`,
+        name: "avatar.png",
+        mimeType: "image/png",
+        detectedMimeType: "image/png",
+        size: 1,
+        status: "READY",
+        purpose: "USER_AVATAR",
+        ownerId
+      }
+    });
+    const logoFile = await db.file.create({
+      data: {
+        key: `tests/${runId}/logo.png`,
+        name: "logo.png",
+        mimeType: "image/png",
+        detectedMimeType: "image/png",
+        size: 1,
+        status: "READY",
+        purpose: "ORGANIZATION_LOGO",
+        ownerId,
+        organizationId: ownerOrganizationId
+      }
+    });
     try {
       await expect(canReadStoredFile(memberId, personalFile)).resolves.toBe(
         false
@@ -292,9 +318,37 @@ describe("organization and team isolation", () => {
       await expect(
         canManageStoredFile(ownerId, organizationFile)
       ).resolves.toBe(true);
+      await expect(canReadStoredFile(memberId, avatarFile)).resolves.toBe(true);
+      await expect(canManageStoredFile(memberId, avatarFile)).resolves.toBe(
+        false
+      );
+      await expect(canReadStoredFile(memberId, logoFile)).resolves.toBe(true);
+      await expect(
+        listFiles(memberId, {
+          organizationId: ownerOrganizationId,
+          page: 1,
+          pageSize: 20
+        })
+      ).resolves.toMatchObject({ total: 2 });
+      await expect(
+        listFiles(memberId, {
+          organizationId: "organization-not-owned",
+          page: 1,
+          pageSize: 20
+        })
+      ).rejects.toMatchObject({ code: "FORBIDDEN" });
     } finally {
       await db.file.deleteMany({
-        where: { id: { in: [personalFile.id, organizationFile.id] } }
+        where: {
+          id: {
+            in: [
+              personalFile.id,
+              organizationFile.id,
+              avatarFile.id,
+              logoFile.id
+            ]
+          }
+        }
       });
     }
   });

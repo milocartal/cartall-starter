@@ -104,6 +104,60 @@ export function getAdminAuditEvent(
   }
 }
 
+export function getAuthSecurityAuditEvent(
+  path: string,
+  rawBody: unknown
+): AdminAuditEvent | null {
+  const body = asRecord(rawBody);
+
+  switch (path) {
+    case "/two-factor/enable":
+      return {
+        action: "security.two-factor.enrollment-start",
+        resourceType: "user"
+      };
+    case "/two-factor/verify-totp":
+      return {
+        action: "security.two-factor.verify",
+        resourceType: "user"
+      };
+    case "/two-factor/verify-backup-code":
+      return {
+        action: "security.two-factor.backup-code-use",
+        resourceType: "user"
+      };
+    case "/two-factor/generate-backup-codes":
+      return {
+        action: "security.two-factor.backup-codes-regenerate",
+        resourceType: "user"
+      };
+    case "/two-factor/disable":
+      return {
+        action: "security.two-factor.disable",
+        resourceType: "user"
+      };
+    case "/passkey/verify-registration":
+      return {
+        action: "security.passkey.create",
+        resourceType: "passkey"
+      };
+    case "/passkey/update-passkey":
+      return {
+        action: "security.passkey.update",
+        resourceType: "passkey",
+        resourceId: stringValue(body.id)
+      };
+    case "/passkey/delete-passkey":
+      return {
+        action: "security.passkey.delete",
+        resourceType: "passkey",
+        resourceId: stringValue(body.id)
+      };
+    default:
+      return null;
+  }
+}
+
 export function getOrganizationAuditEvent(
   path: string,
   rawBody: unknown

@@ -42,6 +42,9 @@ import {
   Underline,
   Undo2
 } from "lucide-react";
+import { $insertNodes } from "lexical";
+import { FileUpload } from "@/modules/storage/components/file-upload";
+import { $createImageNode } from "./image-node";
 
 /**
  * Types de blocs disponibles dans l'éditeur Lexical.
@@ -68,7 +71,13 @@ function Btn({
   const act = active
     ? "bg-black text-white border-black"
     : "bg-white text-black";
-  return <button className={`${base} ${act} ${className ?? ""}`} {...props} />;
+  return (
+    <button
+      type="button"
+      className={`${base} ${act} ${className ?? ""}`}
+      {...props}
+    />
+  );
 }
 
 /**
@@ -89,7 +98,11 @@ function Btn({
  * </LexicalComposer>
  * ```
  */
-export default function Toolbar() {
+export default function Toolbar({
+  storageEnabled = false
+}: {
+  storageEnabled?: boolean;
+}) {
   const [editor] = useLexicalComposerContext();
 
   const [canUndo, setCanUndo] = useState(false);
@@ -326,6 +339,20 @@ export default function Toolbar() {
       <Btn onClick={toggleLink}>
         <Link className="h-4 w-4" />
       </Btn>
+      {storageEnabled && (
+        <FileUpload
+          purpose="ARTICLE_IMAGE"
+          accept="image/jpeg,image/png,image/webp,image/gif"
+          label="Ajouter une image"
+          onUploaded={(fileId) => {
+            const altText =
+              window.prompt("Texte alternatif de l’image :", "") ?? "";
+            editor.update(() => {
+              $insertNodes([$createImageNode(fileId, altText.slice(0, 300))]);
+            });
+          }}
+        />
+      )}
     </div>
   );
 }

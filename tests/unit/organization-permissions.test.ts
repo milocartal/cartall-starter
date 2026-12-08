@@ -14,6 +14,9 @@ describe("organization business permissions", () => {
     expect(hasOrganizationPermission("member", { content: ["update"] })).toBe(
       false
     );
+    expect(hasOrganizationPermission("member", { billing: ["read"] })).toBe(
+      false
+    );
   });
 
   it("grants managers explicit workspace and content permissions", () => {
@@ -25,6 +28,9 @@ describe("organization business permissions", () => {
     ).toBe(true);
     expect(
       hasOrganizationPermission("owner", { organization: ["delete"] })
+    ).toBe(true);
+    expect(
+      hasOrganizationPermission("admin", { billing: ["read", "manage"] })
     ).toBe(true);
   });
 });

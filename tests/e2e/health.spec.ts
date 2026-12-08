@@ -29,3 +29,18 @@ test("theme toggle switches between light and dark modes", async ({ page }) => {
   await toggle.click();
   await expect(page.locator("html")).not.toHaveClass(/dark/);
 });
+
+test("advanced authentication entry points are rendered when enabled", async ({
+  page
+}) => {
+  await page.goto("/login");
+  await expect(
+    page.getByRole("button", { name: "Se connecter avec une passkey" })
+  ).toBeVisible();
+
+  await page.goto("/two-factor");
+  await expect(
+    page.getByRole("heading", { name: "Vérification en deux étapes" })
+  ).toBeVisible();
+  await expect(page.getByLabel("Code TOTP")).toBeVisible();
+});

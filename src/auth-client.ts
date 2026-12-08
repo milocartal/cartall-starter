@@ -3,8 +3,11 @@ import type { auth } from "@/auth";
 import {
   adminClient,
   inferAdditionalFields,
-  organizationClient
+  organizationClient,
+  twoFactorClient
 } from "better-auth/client/plugins";
+import { stripeClient } from "@better-auth/stripe/client";
+import { passkeyClient } from "@better-auth/passkey/client";
 import { env } from "@/env";
 import {
   organizationAccessControl,
@@ -20,11 +23,16 @@ export const authClient = createAuthClient({
       roles: organizationRoles,
       teams: { enabled: true }
     }),
+    twoFactorClient({ twoFactorPage: "/two-factor" }),
+    passkeyClient(),
+    stripeClient({ subscription: true }),
     inferAdditionalFields<typeof auth>()
   ]
 });
 
-export type Session = typeof authClient.$Infer.Session;
+// Keep shared component props aligned with the actually enabled server plugins.
+// Client plugins remain registered for typed actions but can be disabled server-side.
+export type Session = typeof auth.$Infer.Session;
 
 /**
  * Récupère la session utilisateur actuelle.

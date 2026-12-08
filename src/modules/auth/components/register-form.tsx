@@ -205,6 +205,11 @@ export function RegisterForm({ invitationId }: { invitationId?: string }) {
                       className="text-muted-foreground hover:text-foreground absolute top-1/2 right-3 -translate-y-1/2"
                       disabled={isLoading}
                       onClick={() => setIsVisible(!isVisible)}
+                      aria-label={
+                        isVisible
+                          ? "Masquer le mot de passe"
+                          : "Afficher le mot de passe"
+                      }
                       tabIndex={-1}
                       type="button"
                     >
@@ -245,6 +250,11 @@ export function RegisterForm({ invitationId }: { invitationId?: string }) {
                       className="text-muted-foreground hover:text-foreground absolute top-1/2 right-3 -translate-y-1/2"
                       disabled={isLoading}
                       onClick={() => setIsConfirmVisible(!isConfirmVisible)}
+                      aria-label={
+                        isConfirmVisible
+                          ? "Masquer la confirmation du mot de passe"
+                          : "Afficher la confirmation du mot de passe"
+                      }
                       tabIndex={-1}
                       type="button"
                     >

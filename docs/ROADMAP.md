@@ -2,7 +2,7 @@
 
 Légende : `[x]` vérifié, `[-]` partiel, `[ ]` non implémenté. Une case n'est cochée que si le code et sa validation existent.
 
-Dernière validation locale : 30 novembre 2026 (`pnpm check`, build, smoke E2E, schéma Prisma sans dérive, 8 migrations, 21 tests d'intégration sur PostgreSQL 17 isolé, images Docker runner et maintenance opérationnelles).
+Dernière validation locale : 8 décembre 2026 (31 tests unitaires, 29 tests d’intégration PostgreSQL actifs, 4 tests Garage, génération PDF Chromium, 11 parcours Playwright sur build de production, upgrade des 13 migrations, audit sans vulnérabilité connue et quatre targets Docker validés).
 
 ## Consolidation Organizations et sécurité
 
@@ -44,8 +44,10 @@ Critères : génération Prisma, lint, typecheck, tests et build réussis ; audi
 - [x] Inscription publique, désactivée ou limitée à une invitation valide par configuration.
 - [x] Settings complet : profil, nom, email, mot de passe, sessions, préférences, sécurité et suppression contrôlée.
 - [x] Dashboard admin, utilisateurs paginés/recherchables, rôles, bannissement et révocation de sessions.
-- [-] Profil et sessions complets ; contrat avatar prêt, upload différé jusqu'au module Storage.
-- [ ] 2FA, codes de récupération, OAuth configurable et passkeys évaluées.
+- [x] Profil, sessions et avatar Storage validé complets.
+- [x] 2FA TOTP, codes de récupération chiffrés et verrouillage testés sur PostgreSQL.
+- [x] OAuth GitHub/Google configurable avec validation des couples de credentials.
+- [x] Passkeys natives avec origin/RP ID stricts et parcours WebAuthn vérifié dans Chromium avec un authentificateur virtuel.
 - [x] Organizations, invitations email, rôles, équipes et isolation multi-tenant.
 - [x] Consultation des organisations, membres et équipes dans l'administration globale.
 
@@ -60,10 +62,10 @@ Critères : génération Prisma, lint, typecheck, tests et build réussis ; audi
 ## Phase 5 — Intégrations
 
 - [x] Resend serveur uniquement, composants React Email, versions HTML/texte et preview locale.
-- [-] Lexical présent ; validation JSON et assainissement HTML renforcés, format canonique à documenter.
-- [x] Storage S3/Garage privé, uploads présignés, validation réelle, avatars/logos et nettoyage.
-- [ ] Stripe, webhooks idempotents et entitlements manuels séparés.
-- [ ] PDF Puppeteer avec protection SSRF et limites de ressources.
+- [x] Lexical canonique : JSON borné, HTML/texte reconstruits côté serveur, images Storage autorisées et isolées.
+- [x] Storage S3/Garage privé durci : objets temporaires/finals séparés, copie conditionnelle, validation en flux, leases, quotas, suppression rejouable, CORS vérifié et composants de gestion.
+- [x] Stripe optionnel via Better Auth : Checkout, portail, abonnements User/Organization, webhooks signés/idempotents, plans, essais et entitlements manuels séparés.
+- [x] PDF Puppeteer Core optionnel : templates maîtrisés, Buffer/téléchargement, Email/Storage, SSRF, timeout, concurrence, limites et image Chromium dédiée.
 - [x] Audit persistant, interface filtrable, rétention configurable et protection append-only PostgreSQL.
 
 ## Phase 6 — Industrialisation
@@ -71,14 +73,18 @@ Critères : génération Prisma, lint, typecheck, tests et build réussis ; audi
 - [x] Docker standalone multi-stage validé, utilisateur non-root UID 1001 et health check HTTP opérationnel.
 - [x] PostgreSQL local via Compose ; services optionnels non imposés.
 - [x] GitHub Actions et Renovate sans auto-merge.
-- [x] Vitest et Playwright configurés avec smoke test de santé.
-- [-] Tests PostgreSQL Auth/Admin/permissions/Articles/Organizations ajoutés ; parcours navigateur complets à ajouter.
-- [-] Images Docker `runner` et `migration` validées ; target `maintenance` et documentation Garage/Coolify ajoutés, Puppeteer restant à traiter.
+- [x] Vitest et Playwright configurés avec santé, thème, Auth avancée, Admin, Organizations, Articles, isolation multi-utilisateur, accessibilité et responsive.
+- [x] Tests PostgreSQL Auth/Admin/permissions/Articles/Organizations et parcours navigateur métier exécutés sur build de production.
+- [x] Images Docker `runner`, `migration`, `maintenance` et `pdf-runner` validées localement et dans un job CI dédié.
+- [x] Upgrade additif des 13 migrations vérifié depuis la version précédente dans un schéma PostgreSQL temporaire avec données sentinelles.
+- [x] Intégrations Garage et Chromium/PDF testées dans des environnements isolés.
 
 ## Phase 7 — Finalisation
 
 - [x] README, conventions agents et documentation de base réécrits selon l'état réel.
-- [-] Documentation des modules implémentés ajoutée ; Billing et PDF restent à documenter après leur implémentation.
-- [ ] Analyse des dépendances inutilisées et suppression du code historique.
-- [-] Tests multi-utilisateurs/multi-tenant ajoutés ; revue sécurité finale à réaliser après les modules restants.
-- [ ] Cartographie des fichiers à assembler par le futur CLI (sans développer le CLI).
+- [x] Documentation des modules implémentés, dont Billing, PDF, Auth avancée et Editor canonique.
+- [x] Analyse Knip des fichiers/dépendances/imports, suppression des composants historiques inutilisés et audit de production sans vulnérabilité connue.
+- [x] Tests multi-utilisateurs/multi-tenant, revue des secrets, SSRF, Storage, rate limiting, WebAuthn et audit finalisés.
+- [x] Cartographie lisible par machine des 15 modules, points d’assemblage et relations Prisma, sans développer le CLI.
+- [x] Six configurations de référence validées pour fermeture des dépendances, variables, migrations, scripts, tests, Docker et relations Prisma à élaguer.
+- [-] Suppression physique et compilation de chaque sélection : modifications nécessaires documentées ; à exécuter par le futur assembleur, car les imports statiques, le schéma d’environnement et la baseline historique ne sont pas encore générés par profil.

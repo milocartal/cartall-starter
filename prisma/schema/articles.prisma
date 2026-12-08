@@ -21,6 +21,7 @@ model Article {
 
   author   User   @relation(fields: [authorId], references: [id])
   authorId String
+  images   File[]
 
   @@index([title])
   @@index([authorId, createdAt])

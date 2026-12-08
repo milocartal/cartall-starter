@@ -1,16 +1,18 @@
 model Organization {
-  id          String       @id @default(cuid())
-  name        String
-  slug        String       @unique
-  logo        String?
-  createdAt   DateTime     @default(now())
-  metadata    String?
-  members     Member[]
-  invitations Invitation[]
-  teams       Team[]
-  logoFileId  String?      @unique
-  logoFile    File?        @relation("OrganizationLogo", fields: [logoFileId], references: [id], onDelete: SetNull)
-  files       File[]
+  id                 String              @id @default(cuid())
+  name               String
+  slug               String              @unique
+  logo               String?
+  createdAt          DateTime            @default(now())
+  metadata           String?
+  members            Member[]
+  invitations        Invitation[]
+  teams              Team[]
+  logoFileId         String?             @unique
+  logoFile           File?               @relation("OrganizationLogo", fields: [logoFileId], references: [id], onDelete: SetNull)
+  files              File[]
+  stripeCustomerId   String?             @unique
+  manualEntitlements ManualEntitlement[]
 
   @@map("organization")
 }

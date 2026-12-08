@@ -6,7 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { signInEmail } from "@/auth-client";
+import { authClient, signInEmail } from "@/auth-client";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -29,7 +29,15 @@ import { loginSchema } from "@/modules/auth/schemas";
  *
  * @returns {JSX.Element} Le formulaire de connexion
  */
-export function LoginForm({ callbackURL = "/app" }: { callbackURL?: string }) {
+export function LoginForm({
+  callbackURL = "/app",
+  socialProviders = [],
+  passkeyEnabled = false
+}: {
+  callbackURL?: string;
+  socialProviders?: Array<"github" | "google">;
+  passkeyEnabled?: boolean;
+}) {
   const router = useRouter();
   const [isVisible, setIsVisible] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -48,6 +56,7 @@ export function LoginForm({ callbackURL = "/app" }: { callbackURL?: string }) {
     setLoginError(null); // Réinitialiser l'erreur
 
     try {
+      sessionStorage.setItem("auth-callback-url", callbackURL);
       const result = await signInEmail({
         email: values.email,
         password: values.password,
@@ -67,6 +76,8 @@ export function LoginForm({ callbackURL = "/app" }: { callbackURL?: string }) {
 
         setLoginError(errorMessage);
         toast.error("Échec de la connexion");
+      } else if (result?.data && "twoFactorRedirect" in result.data) {
+        return;
       } else {
         toast.success("Connexion réussie !");
         router.push(callbackURL);
@@ -78,6 +89,32 @@ export function LoginForm({ callbackURL = "/app" }: { callbackURL?: string }) {
       toast.error("Erreur de connexion");
     } finally {
       setIsLoading(false);
+    }
+  }
+
+  async function signInWithPasskey() {
+    setIsLoading(true);
+    setLoginError(null);
+    sessionStorage.setItem("auth-callback-url", callbackURL);
+    const result = await authClient.signIn.passkey();
+    setIsLoading(false);
+    if (result.error) {
+      setLoginError(
+        result.error.message ?? "La connexion par passkey a échoué."
+      );
+      return;
+    }
+    router.push(callbackURL);
+    router.refresh();
+  }
+
+  async function signInWithSocial(provider: "github" | "google") {
+    setIsLoading(true);
+    setLoginError(null);
+    const result = await authClient.signIn.social({ provider, callbackURL });
+    if (result.error) {
+      setIsLoading(false);
+      setLoginError(result.error.message ?? "La connexion OAuth a échoué.");
     }
   }
 
@@ -98,6 +135,38 @@ export function LoginForm({ callbackURL = "/app" }: { callbackURL?: string }) {
 
       {/* Form */}
       <div className="bg-card rounded-lg border p-8 shadow-sm">
+        {(socialProviders.length > 0 || passkeyEnabled) && (
+          <div className="mb-6 space-y-3">
+            {socialProviders.map((provider) => (
+              <Button
+                className="w-full"
+                disabled={isLoading}
+                key={provider}
+                onClick={() => signInWithSocial(provider)}
+                type="button"
+                variant="outline"
+              >
+                Continuer avec {provider === "github" ? "GitHub" : "Google"}
+              </Button>
+            ))}
+            {passkeyEnabled && (
+              <Button
+                className="w-full"
+                disabled={isLoading}
+                onClick={signInWithPasskey}
+                type="button"
+                variant="outline"
+              >
+                Se connecter avec une passkey
+              </Button>
+            )}
+            <div className="flex items-center gap-3" aria-hidden="true">
+              <span className="bg-border h-px flex-1" />
+              <span className="text-muted-foreground text-xs">ou</span>
+              <span className="bg-border h-px flex-1" />
+            </div>
+          </div>
+        )}
         <form className="space-y-4" onSubmit={form.handleSubmit(onSubmit)}>
           {/* Alert d'erreur */}
           {loginError && (
@@ -162,6 +231,11 @@ export function LoginForm({ callbackURL = "/app" }: { callbackURL?: string }) {
                       className="text-muted-foreground hover:text-foreground absolute top-1/2 right-3 -translate-y-1/2"
                       disabled={isLoading}
                       onClick={() => setIsVisible(!isVisible)}
+                      aria-label={
+                        isVisible
+                          ? "Masquer le mot de passe"
+                          : "Afficher le mot de passe"
+                      }
                       tabIndex={-1}
                       type="button"
                     >

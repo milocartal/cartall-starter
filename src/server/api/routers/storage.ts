@@ -1,16 +1,24 @@
 import { createTRPCRouter, protectedProcedure } from "@/server/api/trpc";
-import { createUploadInput, fileIdInput } from "@/modules/storage/schemas";
+import {
+  createUploadInput,
+  fileIdInput,
+  listFilesInput
+} from "@/modules/storage/schemas";
 import {
   completeUpload,
   createDownloadUrl,
   createUpload,
   deleteFile,
+  listFiles,
   setOrganizationLogo,
   setUserAvatar
 } from "@/modules/storage/server/storage.service";
 import { organizationIdInput } from "@/modules/organizations/schemas";
 
 export const storageRouter = createTRPCRouter({
+  list: protectedProcedure
+    .input(listFilesInput)
+    .query(({ ctx, input }) => listFiles(ctx.session.user.id, input)),
   createUpload: protectedProcedure
     .input(createUploadInput)
     .mutation(({ ctx, input }) => createUpload(ctx.session.user.id, input)),

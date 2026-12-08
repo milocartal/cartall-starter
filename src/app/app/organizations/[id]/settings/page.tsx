@@ -44,6 +44,7 @@ export default async function OrganizationSettingsPage({
           currentRole={workspace.currentMember.role}
           emailEnabled={env.EMAIL_PROVIDER === "resend"}
           storageEnabled={env.STORAGE_PROVIDER === "s3"}
+          billingEnabled={env.BILLING_PROVIDER === "stripe"}
         />
       </PageContainer>
     </>

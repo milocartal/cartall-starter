@@ -3,7 +3,9 @@ import { db } from "@/server/db";
 
 try {
   const result = await cleanupStorage();
-  console.log(`Removed ${result.count} stale storage object(s).`);
+  console.log(
+    `Removed ${result.deleted} stale file(s) and ${result.temporaryObjects} temporary object(s); ${result.pending} deletion(s) remain pending.`
+  );
 } finally {
   await db.$disconnect();
 }

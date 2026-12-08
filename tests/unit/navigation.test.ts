@@ -13,6 +13,11 @@ describe("navigation configuration", () => {
         .flat()
         .map((item) => item.href)
     ).toContain("/admin");
+    expect(
+      getAppNavigation(false, true)
+        .flat()
+        .map((item) => item.href)
+    ).toContain("/app/billing");
   });
 
   it("exposes each primary administration destination once", () => {
@@ -22,6 +27,7 @@ describe("navigation configuration", () => {
       "/admin/users",
       "/admin/organizations",
       "/admin/audit-logs",
+      "/admin/entitlements",
       "/app"
     ]);
   });

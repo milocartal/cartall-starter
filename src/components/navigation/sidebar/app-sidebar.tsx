@@ -12,11 +12,16 @@ import { getAppNavigation } from "@/config/navigation";
  */
 interface AppNavbarProps {
   readonly session: Session | null;
+  readonly billingEnabled?: boolean;
 }
 
-export const AppNavbar = ({ session }: AppNavbarProps) => {
+export const AppNavbar = ({
+  session,
+  billingEnabled = false
+}: AppNavbarProps) => {
   const links: ExclusiveNavLink[][] = getAppNavigation(
-    isGlobalAdmin(session?.user.role)
+    isGlobalAdmin(session?.user.role),
+    billingEnabled
   );
   return (
     <NavbarBase

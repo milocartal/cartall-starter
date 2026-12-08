@@ -7,12 +7,15 @@ Starter full-stack Next.js monolithique et modulaire. Cette branche stabilise le
 Fonctionnel aujourd'hui :
 
 - Next.js App Router, React, TypeScript et Tailwind CSS ;
-- tRPC, TanStack Query, Prisma et PostgreSQL ;
-- Better Auth email/mot de passe, vérification d'email optionnelle, reset, administration et journal d'activité ;
-- module Articles de démonstration avec propriété serveur, brouillons privés, HTML assaini et routes publiques ;
-- Resend/React Email optionnels, logs Pino expurgés, tests Vitest, CI et image Docker standalone.
+- tRPC, TanStack Query/Table, Prisma multifichiers et PostgreSQL ;
+- Better Auth email/mot de passe, Admin, Organizations/Teams, 2FA, OAuth configurable et Passkeys ;
+- Settings utilisateur, audit append-only avec rétention et contrôles multi-tenant ;
+- Articles avec Lexical canonique, propriété serveur, publication et images Storage ;
+- modules optionnels Resend/React Email, S3/Garage, Stripe Billing et PDF/Puppeteer ;
+- Design System Shadcn, DataTable serveur, dark mode, responsive et accessibilité contrôlée ;
+- tests Vitest/PostgreSQL/Garage/Chromium, Playwright métier, CI et quatre images Docker ciblées.
 
-Encore planifié : organisations/équipes, profil et sessions utilisateur, S3/Garage, Stripe, PDF, rétention Audit, DataTable serveur et parcours E2E auth complets. Voir [docs/ROADMAP.md](docs/ROADMAP.md).
+La préparation du futur `create-cartall-app` fournit une cartographie de 15 modules et six configurations de référence. Le CLI et l’assemblage physique restent volontairement hors périmètre. Voir [docs/ROADMAP.md](docs/ROADMAP.md) et [docs/MODULES.md](docs/MODULES.md).
 
 ## Prérequis
 
@@ -37,11 +40,12 @@ Relire toute migration avant de l'appliquer. Aucune migration potentiellement de
 
 ```bash
 pnpm check
+pnpm test:integration
 pnpm build
 pnpm test:e2e
 ```
 
-`pnpm check` génère Prisma puis exécute ESLint, TypeScript, Prettier et les tests unitaires. Playwright est séparé car il démarre l'application.
+`pnpm check` génère Prisma puis exécute ESLint, TypeScript, Prettier et les tests unitaires. Les intégrations exigent une base PostgreSQL locale explicitement configurée. Playwright est séparé car il démarre l'application.
 
 ## Premier administrateur
 

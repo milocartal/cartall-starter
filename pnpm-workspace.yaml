@@ -13,7 +13,18 @@ ignoredBuiltDependencies:
   - unrs-resolver
 minimumReleaseAgeExclude:
   - lucide-react@1.84.0
+  - '@better-auth/core@1.7.30'
+  - '@better-auth/drizzle-adapter@1.7.30'
+  - '@better-auth/kysely-adapter@1.7.30'
+  - '@better-auth/memory-adapter@1.7.30'
+  - '@better-auth/mongo-adapter@1.7.30'
+  - '@better-auth/prisma-adapter@1.7.30'
+  - '@better-auth/stripe@1.7.30'
+  - '@better-auth/telemetry@1.7.30'
+  - better-auth@1.7.30
+  - '@better-auth/passkey@1.7.30'
 overrides:
   browserslist: ^4.29.6
+  cross-spawn: ^7.1.1
   effect: ^3.22.1
   fast-uri: ^3.1.7

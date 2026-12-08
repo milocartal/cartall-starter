@@ -3,6 +3,8 @@ import {
   Building2,
   Component,
   FileSearch,
+  CreditCard,
+  KeyRound,
   LayoutDashboard,
   PanelTop,
   Settings,
@@ -24,9 +26,17 @@ const mainNavigation: ExclusiveNavLink[] = [
   { title: "Composants", href: "/app/components", icon: Component }
 ];
 
-export function getAppNavigation(isAdmin: boolean): ExclusiveNavLink[][] {
+export function getAppNavigation(
+  isAdmin: boolean,
+  billingEnabled = false
+): ExclusiveNavLink[][] {
   return [
-    mainNavigation,
+    [
+      ...mainNavigation,
+      ...(billingEnabled
+        ? [{ title: "Abonnement", href: "/app/billing", icon: CreditCard }]
+        : [])
+    ],
     ...(isAdmin
       ? [[{ title: "Administration", href: "/admin", icon: ShieldCheck }]]
       : []),
@@ -47,6 +57,9 @@ export const adminNavigation: ExclusiveNavLink[][] = [
     { title: "Utilisateurs", href: "/admin/users", icon: Users },
     { title: "Organisations", href: "/admin/organizations", icon: Building2 }
   ],
-  [{ title: "Journal", href: "/admin/audit-logs", icon: FileSearch }],
+  [
+    { title: "Journal", href: "/admin/audit-logs", icon: FileSearch },
+    { title: "Droits manuels", href: "/admin/entitlements", icon: KeyRound }
+  ],
   [{ title: "Application", href: "/app", icon: PanelTop }]
 ];

@@ -4,6 +4,8 @@ Better Auth 1.7 utilise l'adapter Prisma. Email/mot de passe est actif avec 12 c
 
 `AUTH_REGISTRATION=public` autorise l'inscription, `disabled` la désactive et `invitation` exige l'en-tête lié à une invitation Better Auth en attente, non expirée et destinée au même email. Le lien reçu conduit à la connexion ou à la création du compte, puis à l'acceptation native de l'invitation.
 
+`AUTH_TWO_FACTOR_ENABLED=true` et `AUTH_PASSKEY_ENABLED=true` activent séparément les facteurs avancés. Les plugins client restent typés, mais aucune interface ni route serveur n'est exposée lorsque le flag serveur correspondant est désactivé. Les fournisseurs OAuth GitHub et Google apparaissent uniquement si leurs deux credentials serveur sont définis.
+
 Le plugin Admin ajoute `role`, `banned`, `banReason`, `banExpires` et `impersonatedBy`. Pour le premier admin, créer et vérifier un compte, définir `SEED_ADMIN_EMAIL`, puis lancer `pnpm db:seed`.
 
 L'espace `/admin` permet de rechercher les utilisateurs, gérer leur rôle global, bannir/débannir et révoquer leurs sessions. Ces actions passent par les API natives Better Auth et écrivent un journal Audit.

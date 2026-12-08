@@ -4,7 +4,8 @@ import { defaultStatements } from "better-auth/plugins/organization/access";
 export const organizationStatements = {
   ...defaultStatements,
   workspace: ["read", "readMembers", "readInvitations", "readTeams"],
-  content: ["create", "read", "update", "delete"]
+  content: ["create", "read", "update", "delete"],
+  billing: ["read", "manage"]
 } as const;
 
 export const organizationAccessControl = createAccessControl(
@@ -19,7 +20,8 @@ export const organizationRoles = {
     team: ["create", "update", "delete"],
     ac: ["create", "read", "update", "delete"],
     workspace: ["read", "readMembers", "readInvitations", "readTeams"],
-    content: ["create", "read", "update", "delete"]
+    content: ["create", "read", "update", "delete"],
+    billing: ["read", "manage"]
   }),
   admin: organizationAccessControl.newRole({
     organization: ["update"],
@@ -28,7 +30,8 @@ export const organizationRoles = {
     team: ["create", "update", "delete"],
     ac: ["create", "read", "update", "delete"],
     workspace: ["read", "readMembers", "readInvitations", "readTeams"],
-    content: ["create", "read", "update", "delete"]
+    content: ["create", "read", "update", "delete"],
+    billing: ["read", "manage"]
   }),
   member: organizationAccessControl.newRole({
     organization: [],
@@ -37,7 +40,8 @@ export const organizationRoles = {
     team: [],
     ac: ["read"],
     workspace: ["read", "readMembers", "readTeams"],
-    content: ["read"]
+    content: ["read"],
+    billing: []
   })
 } as const;
 

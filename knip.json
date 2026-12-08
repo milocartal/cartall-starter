@@ -1,0 +1,8 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "ignore": [
+    "src/modules/storage/components/file-manager.tsx",
+    "tests/setup/server-only.ts"
+  ],
+  "ignoreDependencies": ["@prisma/client-runtime-utils", "@react-email/ui"]
+}

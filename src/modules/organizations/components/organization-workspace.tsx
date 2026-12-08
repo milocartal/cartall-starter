@@ -1,6 +1,7 @@
 "use client";
 
 import { Loader2, Plus, Trash2, UserPlus } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -69,6 +70,7 @@ interface OrganizationWorkspaceProps {
   currentRole: string;
   emailEnabled: boolean;
   storageEnabled: boolean;
+  billingEnabled: boolean;
 }
 
 function errorMessage(error: { message?: string } | null | undefined) {
@@ -80,7 +82,8 @@ export function OrganizationWorkspace({
   currentUserId,
   currentRole,
   emailEnabled,
-  storageEnabled
+  storageEnabled,
+  billingEnabled
 }: OrganizationWorkspaceProps) {
   const router = useRouter();
   const canManage = currentRole
@@ -253,6 +256,13 @@ export function OrganizationWorkspace({
               </p>
             )}
           </div>
+          {billingEnabled && canManage ? (
+            <Button className="mb-6" variant="outline" asChild>
+              <Link href={`/app/organizations/${organization.id}/billing`}>
+                Gérer la facturation
+              </Link>
+            </Button>
+          ) : null}
           <form
             className="grid gap-4 sm:grid-cols-2"
             onSubmit={updateOrganization}

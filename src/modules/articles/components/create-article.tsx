@@ -27,7 +27,9 @@ import { Visibility } from "@/generated/prisma";
 import CustomLexicalEditor from "@/modules/editor/components/editor";
 import { Suspense } from "react";
 
-export const CreateArticle: React.FC = () => {
+export const CreateArticle: React.FC<{ storageEnabled?: boolean }> = ({
+  storageEnabled = false
+}) => {
   const router = useRouter();
   const createArticle = api.article.create.useMutation({
     onSuccess: () => {
@@ -117,6 +119,7 @@ export const CreateArticle: React.FC = () => {
                 onChangeHTML={(html) => form.setValue("bodyHtml", html)}
                 initialContent={field.value}
                 placeholder="Le contenu complet de l'article..."
+                storageEnabled={storageEnabled}
               />
             </Suspense>
             {fieldState.invalid && <FieldError errors={[fieldState.error]} />}

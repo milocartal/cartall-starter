@@ -1,0 +1,4 @@
+ALTER TABLE "billing_webhook_event"
+  ADD COLUMN "status" TEXT NOT NULL DEFAULT 'PROCESSED',
+  ALTER COLUMN "processedAt" DROP NOT NULL,
+  ALTER COLUMN "processedAt" DROP DEFAULT;

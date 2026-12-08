@@ -30,9 +30,13 @@ import CustomLexicalEditor from "@/modules/editor/components/editor";
 
 interface UpdateArticleProps {
   article: ArticleWithAll;
+  storageEnabled?: boolean;
 }
 
-export const UpdateArticle: React.FC<UpdateArticleProps> = ({ article }) => {
+export const UpdateArticle: React.FC<UpdateArticleProps> = ({
+  article,
+  storageEnabled = false
+}) => {
   const router = useRouter();
   const updateArticle = api.article.update.useMutation({
     onSuccess: () => {
@@ -136,6 +140,7 @@ export const UpdateArticle: React.FC<UpdateArticleProps> = ({ article }) => {
                 onChangeHTML={(html) => form.setValue("bodyHtml", html)}
                 initialContent={field.value}
                 placeholder="Le contenu complet de l'article..."
+                storageEnabled={storageEnabled}
               />
             </Suspense>
             {fieldState.invalid && <FieldError errors={[fieldState.error]} />}

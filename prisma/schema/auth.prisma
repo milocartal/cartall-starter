@@ -1,29 +1,68 @@
 model User {
-  id            String       @id @default(cuid())
-  name          String
-  email         String       @unique
-  emailVerified Boolean      @default(false)
-  image         String?
-  createdAt     DateTime     @default(now())
-  updatedAt     DateTime     @updatedAt
-  role          String?      @default("user")
-  theme         String       @default("system")
-  locale        String       @default("fr-FR")
-  banned        Boolean?     @default(false)
-  banReason     String?
-  banExpires    DateTime?
-  sessions      Session[]
-  accounts      Account[]
-  auditLogs     AuditLog[]
-  articles      Article[]
-  members       Member[]
-  invitations   Invitation[] @relation("InvitationInviter")
-  teamMembers   TeamMember[]
-  avatarFileId  String?      @unique
-  avatarFile    File?        @relation("UserAvatar", fields: [avatarFileId], references: [id], onDelete: SetNull)
-  ownedFiles    File[]       @relation("FileOwner")
+  id                  String              @id @default(cuid())
+  name                String
+  email               String              @unique
+  emailVerified       Boolean             @default(false)
+  twoFactorEnabled    Boolean?            @default(false)
+  image               String?
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+  role                String?             @default("user")
+  theme               String              @default("system")
+  locale              String              @default("fr-FR")
+  banned              Boolean?            @default(false)
+  banReason           String?
+  banExpires          DateTime?
+  sessions            Session[]
+  accounts            Account[]
+  auditLogs           AuditLog[]
+  articles            Article[]
+  members             Member[]
+  invitations         Invitation[]        @relation("InvitationInviter")
+  teamMembers         TeamMember[]
+  avatarFileId        String?             @unique
+  avatarFile          File?               @relation("UserAvatar", fields: [avatarFileId], references: [id], onDelete: SetNull)
+  ownedFiles          File[]              @relation("FileOwner")
+  stripeCustomerId    String?             @unique
+  manualEntitlements  ManualEntitlement[] @relation("UserEntitlements")
+  grantedEntitlements ManualEntitlement[] @relation("EntitlementGrantor")
+  twoFactors          TwoFactor[]
+  passkeys            Passkey[]
 
   @@map("user")
+}
+
+model TwoFactor {
+  id                      String    @id @default(cuid())
+  secret                  String
+  backupCodes             String
+  userId                  String
+  verified                Boolean   @default(true)
+  failedVerificationCount Int       @default(0)
+  lockedUntil             DateTime?
+  user                    User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([secret])
+  @@index([userId])
+  @@map("two_factor")
+}
+
+model Passkey {
+  id           String   @id @default(cuid())
+  name         String?
+  publicKey    String
+  userId       String
+  credentialID String   @unique
+  counter      Int
+  deviceType   String
+  backedUp     Boolean
+  transports   String?
+  createdAt    DateTime @default(now())
+  aaguid       String?
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("passkey")
 }
 
 model Session {

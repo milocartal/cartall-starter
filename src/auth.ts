@@ -2,11 +2,12 @@ import "server-only";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { betterAuth } from "better-auth";
 import { APIError } from "better-auth/api";
-import { admin, organization } from "better-auth/plugins";
+import { admin, organization, twoFactor } from "better-auth/plugins";
+import { passkey } from "@better-auth/passkey";
 import { headers } from "next/headers";
 import { z } from "zod";
 import { appConfig } from "@/config/app";
-import { env, getEmailEnv } from "@/env";
+import { env, getEmailEnv, getPasskeyEnv, getSocialProvidersEnv } from "@/env";
 import { sendAuthActionEmail } from "@/modules/email/server/send-auth-action-email";
 import {
   afterAuthRequest,
@@ -16,12 +17,20 @@ import {
 import { db } from "@/server/db";
 import { logger } from "@/server/logger";
 import { organizationLimits } from "@/modules/organizations/config";
+import { createBillingAuthPlugin } from "@/modules/billing/server/billing-plugin";
 import {
   organizationAccessControl,
   organizationRoles
 } from "@/modules/organizations/permissions";
 
 const emailEnabled = env.EMAIL_PROVIDER === "resend";
+const billingPlugin = createBillingAuthPlugin();
+const passkeyEnv = getPasskeyEnv();
+const socialProvidersEnv = getSocialProvidersEnv();
+const socialProviders = {
+  ...(socialProvidersEnv.github ? { github: socialProvidersEnv.github } : {}),
+  ...(socialProvidersEnv.google ? { google: socialProvidersEnv.google } : {})
+};
 
 // Auth is server-only: validate the complete Resend configuration here rather
 // than during evaluation of the shared environment module used by the client.
@@ -33,6 +42,7 @@ export const auth = betterAuth({
   baseURL: env.BETTER_AUTH_URL,
   trustedOrigins: [env.APP_URL],
   database: prismaAdapter(db, { provider: "postgresql" }),
+  socialProviders,
   advanced: {
     ipAddress: {
       ipAddressHeaders: ["x-forwarded-for"],
@@ -164,6 +174,24 @@ export const auth = betterAuth({
         maximumMembersPerTeam: organizationLimits.membersPerTeam
       },
       organizationHooks: {
+        beforeDeleteOrganization: async ({ organization: target }) => {
+          const activeSubscription = await db.subscription.findFirst({
+            where: {
+              referenceId: target.id,
+              status: {
+                in: ["active", "trialing", "past_due", "unpaid", "paused"]
+              }
+            },
+            select: { id: true }
+          });
+          if (activeSubscription) {
+            throw APIError.from("BAD_REQUEST", {
+              code: "ORGANIZATION_HAS_ACTIVE_SUBSCRIPTION",
+              message:
+                "Résiliez l'abonnement actif avant de supprimer l'organisation."
+            });
+          }
+        },
         beforeCreateInvitation: async () => {
           if (!emailEnabled) {
             throw APIError.from("BAD_REQUEST", {
@@ -187,7 +215,38 @@ export const auth = betterAuth({
             });
           }
         : undefined
-    })
+    }),
+    ...(env.AUTH_TWO_FACTOR_ENABLED
+      ? [
+          twoFactor({
+            issuer: appConfig.name,
+            skipVerificationOnEnable: false,
+            allowPasswordless: true,
+            backupCodeOptions: { storeBackupCodes: "encrypted" },
+            accountLockout: {
+              enabled: true,
+              maxFailedAttempts: 8,
+              durationSeconds: 15 * 60
+            },
+            twoFactorCookieMaxAge: 10 * 60,
+            trustDeviceMaxAge: 30 * 24 * 60 * 60
+          })
+        ]
+      : []),
+    ...(passkeyEnv
+      ? [
+          passkey({
+            rpID: passkeyEnv.rpID,
+            rpName: appConfig.name,
+            origin: passkeyEnv.origin,
+            authenticatorSelection: {
+              residentKey: "preferred",
+              userVerification: "preferred"
+            }
+          })
+        ]
+      : []),
+    ...(billingPlugin ? [billingPlugin] : [])
   ]
 });
 

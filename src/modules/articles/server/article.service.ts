@@ -7,6 +7,7 @@ import { sanitizeContent } from "@/server/security/sanitize";
 import { toSlug } from "@/lib/utils";
 import { writeAuditLog } from "@/modules/audit/server/audit.service";
 import type { ArticleInput } from "../schemas";
+import { parseEditorContent } from "@/modules/editor/schema";
 
 const author = { select: { name: true } } as const;
 const publicWhere = { status: "PUBLISHED" } as const;
@@ -24,28 +25,79 @@ const publicSelect = {
 } as const;
 
 function data(input: ArticleInput) {
+  const content = parseEditorContent(input.bodyJson);
   return {
     title: input.title,
-    bodyJson: input.bodyJson,
-    bodyHtml: sanitizeContent(input.bodyHtml),
-    bodyTxt: input.bodyTxt,
-    status: input.status
+    bodyJson: JSON.stringify(content.state),
+    bodyHtml: sanitizeContent(content.html),
+    bodyTxt: content.text,
+    status: input.status,
+    imageFileIds: content.imageFileIds
   };
+}
+
+async function attachArticleImages(
+  transaction: Prisma.TransactionClient,
+  userId: string,
+  articleId: string,
+  imageFileIds: string[]
+) {
+  const eligible = imageFileIds.length
+    ? await transaction.file.count({
+        where: {
+          id: { in: imageFileIds },
+          ownerId: userId,
+          purpose: "ARTICLE_IMAGE",
+          status: "READY",
+          OR: [{ articleId: null }, { articleId }]
+        }
+      })
+    : 0;
+  if (eligible !== imageFileIds.length) {
+    throw new TRPCError({
+      code: "BAD_REQUEST",
+      message: "Une image de l’article est absente, invalide ou non autorisée."
+    });
+  }
+  await transaction.file.updateMany({
+    where: {
+      articleId,
+      ...(imageFileIds.length ? { id: { notIn: imageFileIds } } : {})
+    },
+    data: { articleId: null }
+  });
+  if (imageFileIds.length) {
+    await transaction.file.updateMany({
+      where: { id: { in: imageFileIds } },
+      data: { articleId }
+    });
+  }
 }
 
 export const articleService = {
   async create(userId: string, input: ArticleInput) {
     const base = toSlug(input.title) || "article";
+    const articleData = data(input);
+    const { imageFileIds, ...persistedData } = articleData;
     for (let attempt = 0; attempt < 5; attempt++) {
       const slug = attempt === 0 ? base : `${base}-${randomUUID().slice(0, 8)}`;
       try {
-        return await db.article.create({
-          data: {
-            ...data(input),
-            slug,
-            authorId: userId,
-            publishedAt: input.status === "PUBLISHED" ? new Date() : null
-          }
+        return await db.$transaction(async (transaction) => {
+          const article = await transaction.article.create({
+            data: {
+              ...persistedData,
+              slug,
+              authorId: userId,
+              publishedAt: input.status === "PUBLISHED" ? new Date() : null
+            }
+          });
+          await attachArticleImages(
+            transaction,
+            userId,
+            article.id,
+            imageFileIds
+          );
+          return article;
         });
       } catch (error) {
         if (
@@ -66,16 +118,19 @@ export const articleService = {
     input: ArticleInput,
     canManageAny = false
   ) {
+    const articleData = data(input);
+    const { imageFileIds, ...persistedData } = articleData;
     return db.$transaction(async (tx) => {
       const current = await tx.article.findFirst({
         where: { id, ...(canManageAny ? {} : { authorId: userId }) },
-        select: { status: true, publishedAt: true }
+        select: { status: true, publishedAt: true, authorId: true }
       });
       if (!current) throw new TRPCError({ code: "NOT_FOUND" });
+      await attachArticleImages(tx, current.authorId, id, imageFileIds);
       const updated = await tx.article.update({
         where: { id, ...(canManageAny ? {} : { authorId: userId }) },
         data: {
-          ...data(input),
+          ...persistedData,
           publishedAt:
             input.status === "PUBLISHED"
               ? (current.publishedAt ?? new Date())

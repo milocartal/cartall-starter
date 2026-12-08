@@ -5,6 +5,7 @@ import { auditRouter } from "@/server/api/routers/audit";
 import { adminRouter } from "@/server/api/routers/admin";
 import { organizationRouter } from "@/server/api/routers/organization";
 import { storageRouter } from "@/server/api/routers/storage";
+import { billingRouter } from "@/server/api/routers/billing";
 
 /**
  * This is the primary router for your server.
@@ -13,6 +14,7 @@ import { storageRouter } from "@/server/api/routers/storage";
  */
 export const appRouter = createTRPCRouter({
   article: articleRouter,
+  billing: billingRouter,
   admin: adminRouter,
   audit: auditRouter,
   organization: organizationRouter,

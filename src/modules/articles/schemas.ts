@@ -1,19 +1,12 @@
 import { z } from "zod";
+import { lexicalJsonSchema } from "@/modules/editor/schema";
 export const articleInput = z.object({
   title: z.string().trim().min(1).max(100),
-  bodyTxt: z.string().min(1).max(10000),
+  // JSON is canonical. These two derivatives remain accepted for backwards
+  // compatible clients but are rebuilt by the server before persistence.
+  bodyTxt: z.string().max(10000),
   bodyHtml: z.string().max(200000),
-  bodyJson: z
-    .string()
-    .max(200000)
-    .refine((value) => {
-      try {
-        JSON.parse(value);
-        return true;
-      } catch {
-        return false;
-      }
-    }, "Le contenu JSON n'est pas valide."),
+  bodyJson: lexicalJsonSchema,
   status: z.enum(["DRAFT", "PUBLISHED", "HIDDEN", "ARCHIVED"])
 });
 export type ArticleInput = z.infer<typeof articleInput>;
