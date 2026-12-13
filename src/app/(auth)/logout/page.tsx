@@ -23,7 +23,7 @@ export default function LogoutPage() {
   }, [router]);
 
   return (
-    <main className="from-background to-muted flex min-h-screen items-center justify-center bg-linear-to-br p-4 w-full">
+    <main className="from-background to-muted flex min-h-screen w-full items-center justify-center bg-linear-to-br p-4">
       <div className="w-full max-w-md space-y-6">
         {/* Header */}
         <div className="flex flex-col items-center space-y-2 text-center">

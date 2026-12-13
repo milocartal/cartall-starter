@@ -1,7 +1,8 @@
 import { HydrateClient, api } from "@/trpc/server";
-import { UpdateArticle } from "@/components/article/update";
+import { UpdateArticle } from "@/modules/articles/components/update-article";
 import { notFound } from "next/navigation";
 import { Header } from "@/components/navigation";
+import { env } from "@/env";
 
 type Props = {
   params: Promise<{ slug: string }>;
@@ -9,7 +10,7 @@ type Props = {
 
 export default async function EditArticlePage({ params }: Props) {
   const { slug } = await params;
-  const article = await api.article.getBySlug({ slug });
+  const article = await api.article.getMineBySlug({ slug });
 
   if (!article) {
     notFound();
@@ -29,7 +30,10 @@ export default async function EditArticlePage({ params }: Props) {
             </p>
           </div>
 
-          <UpdateArticle article={article} />
+          <UpdateArticle
+            article={article}
+            storageEnabled={env.STORAGE_PROVIDER === "s3"}
+          />
         </section>
       </main>
     </HydrateClient>

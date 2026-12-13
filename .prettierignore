@@ -1,0 +1,9 @@
+.next
+.vscode
+coverage
+node_modules
+playwright-report
+pnpm-lock.yaml
+pnpm-workspace.yaml
+src/generated
+test-results

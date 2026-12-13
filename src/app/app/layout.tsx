@@ -1,9 +1,10 @@
 import { type Metadata } from "next";
 import { unauthorized } from "next/navigation";
-import { Fragment } from "react";
-import { AppNavbar } from "@/components/navigation";
+import { AppSidebar } from "@/components/navigation";
+import { AppShell } from "@/components/design-system";
 
 import { getSession } from "@/auth";
+import { env } from "@/env";
 
 export const metadata: Metadata = {
   title: "Admin - Cart'All Starter",
@@ -21,12 +22,15 @@ export default async function AppLayout({
   }
 
   return (
-    <Fragment>
-      <AppNavbar session={session} />
-
-      <div className="relative max-h-screen min-h-screen w-full overflow-y-auto">
-        {children}
-      </div>
-    </Fragment>
+    <AppShell
+      sidebar={
+        <AppSidebar
+          session={session}
+          billingEnabled={env.BILLING_PROVIDER === "stripe"}
+        />
+      }
+    >
+      {children}
+    </AppShell>
   );
 }

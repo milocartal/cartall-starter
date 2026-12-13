@@ -1,149 +1,75 @@
 import { z } from "zod";
-import { ArticleSchema } from "@/lib/models/Article";
-import { toSlug, sanitizeContent } from "@/lib/utils";
-
+import {
+  articleInput,
+  articleListInput,
+  articleMineListInput
+} from "@/modules/articles/schemas";
+import { articleService } from "@/modules/articles/server/article.service";
+import { isGlobalAdmin } from "@/modules/auth/permissions";
 import {
   createTRPCRouter,
   protectedProcedure,
   publicProcedure
 } from "@/server/api/trpc";
-import { db } from "@/server/db";
-import { TRPCError } from "@trpc/server";
 
+const id = z.object({ id: z.string().min(1).max(200) });
+const slug = z.object({ slug: z.string().min(1).max(200) });
 export const articleRouter = createTRPCRouter({
   create: protectedProcedure
-    .input(ArticleSchema)
-    .mutation(async ({ input }) => {
-      const baseSlug = toSlug(input.title);
-
-      const author = await db.user.findUnique({
-        where: { id: input.authorId }
-      });
-
-      if (!author) {
-        throw new TRPCError({
-          code: "BAD_REQUEST",
-          message: "Auteur non trouvé"
-        });
-      }
-
-      // Ensure the slug is unique by appending a number if necessary
-      let uniqueSlug = baseSlug;
-
-      // Check if slug exists and find a unique one
-      const existingArticle = await db.article.count({
-        where: { slug: uniqueSlug }
-      });
-
-      if (existingArticle > 0) {
-        uniqueSlug = `${baseSlug}-${existingArticle + 1}`;
-      }
-
-      const article = await db.article.create({
-        data: {
-          title: input.title,
-          bodyJson: input.bodyJson,
-          bodyHtml: sanitizeContent(input.bodyHtml),
-          bodyTxt: input.bodyTxt,
-          status: input.status,
-          author: { connect: { id: input.authorId } },
-          publishedAt: input.status === "PUBLISHED" ? new Date() : null,
-          slug: uniqueSlug
-        }
-      });
-
-      return article;
-    }),
-
+    .input(articleInput)
+    .mutation(({ ctx, input }) =>
+      articleService.create(ctx.session.user.id, input)
+    ),
   update: protectedProcedure
+    .input(articleInput.extend(id.shape))
+    .mutation(({ ctx, input }) =>
+      articleService.update(
+        ctx.session.user.id,
+        input.id,
+        input,
+        isGlobalAdmin(ctx.session.user.role)
+      )
+    ),
+  delete: protectedProcedure
+    .input(id)
+    .mutation(({ ctx, input }) =>
+      articleService.delete(
+        ctx.session.user.id,
+        input.id,
+        isGlobalAdmin(ctx.session.user.role)
+      )
+    ),
+  getAll: publicProcedure.query(() => articleService.listPublic()),
+  getById: publicProcedure
+    .input(id)
+    .query(({ input }) => articleService.getPublic(input)),
+  getBySlug: publicProcedure
+    .input(slug)
+    .query(({ input }) => articleService.getPublic(input)),
+  getLatest: publicProcedure
+    .input(z.object({ take: z.number().int().min(1).max(50).default(5) }))
+    .query(({ input }) => articleService.listPublic(input.take)),
+  listPublic: publicProcedure
+    .input(articleListInput.default({ page: 1, pageSize: 12 }))
+    .query(({ input }) => articleService.listPublicPage(input)),
+  listMine: protectedProcedure
     .input(
-      ArticleSchema.extend({
-        id: z.string(),
-        oldStatus: z.enum(["DRAFT", "PUBLISHED", "ARCHIVED", "HIDDEN"])
+      articleMineListInput.default({
+        page: 1,
+        pageSize: 20,
+        sort: "createdAt",
+        order: "desc"
       })
     )
-    .mutation(async ({ input }) => {
-      const article = await db.article.update({
-        where: { id: input.id },
-        data: {
-          title: input.title,
-          bodyJson: input.bodyJson,
-          bodyHtml: sanitizeContent(input.bodyHtml),
-          bodyTxt: input.bodyTxt,
-          status: input.status,
-          author: { connect: { id: input.authorId } },
-          publishedAt:
-            input.status === "PUBLISHED" && input.oldStatus !== "PUBLISHED"
-              ? new Date()
-              : input.status === "PUBLISHED"
-                ? undefined
-                : null
-          // categoriesIds will be handled separately after update
-        }
-      });
-
-      return article;
-    }),
-
-  delete: protectedProcedure
-    .input(z.object({ id: z.string() }))
-    .mutation(async ({ input }) => {
-      const article = await db.article.delete({
-        where: { id: input.id }
-      });
-      return article;
-    }),
-
-  getAll: publicProcedure.query(async () => {
-    const articles = await db.article.findMany({
-      orderBy: { createdAt: "desc" },
-      include: {
-        author: true
-      }
-    });
-    return articles;
-  }),
-
-  getById: publicProcedure
-    .input(z.object({ id: z.string() }))
-    .query(async ({ input }) => {
-      const article = await db.article.findUnique({
-        where: { id: input.id },
-        include: {
-          author: true
-        }
-      });
-      return article;
-    }),
-
-  getBySlug: publicProcedure
-    .input(z.object({ slug: z.string() }))
-    .query(async ({ input }) => {
-      const article = await db.article.findUnique({
-        where: { slug: input.slug },
-        include: {
-          author: true
-        }
-      });
-      return article;
-    }),
-
-  getLatest: publicProcedure
-    .input(
-      z.object({ take: z.number().min(1, "Must be at least 1").optional() })
+    .query(({ ctx, input }) =>
+      articleService.listMinePage(ctx.session.user.id, input)
+    ),
+  mineOverview: protectedProcedure.query(({ ctx }) =>
+    articleService.mineOverview(ctx.session.user.id)
+  ),
+  getMineBySlug: protectedProcedure
+    .input(slug)
+    .query(({ ctx, input }) =>
+      articleService.getMine(ctx.session.user.id, input.slug)
     )
-    .query(async ({ input }) => {
-      if (input.take && input.take > 50) {
-        throw new TRPCError({
-          code: "BAD_REQUEST",
-          message: "Cannot take more than 50 articles at once"
-        });
-      }
-
-      const articles = await db.article.findMany({
-        orderBy: { createdAt: "desc" },
-        take: input.take ?? 5
-      });
-      return articles;
-    })
 });

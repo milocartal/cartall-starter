@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { ResetPasswordForm } from "@/components/auth";
+import { ResetPasswordForm } from "@/modules/auth/components/reset-password-form";
 import { getSession } from "@/auth";
 
 export const metadata: Metadata = {
@@ -30,7 +30,7 @@ export default async function ResetPasswordPage({
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-4 w-full">
+    <div className="flex min-h-screen w-full items-center justify-center p-4">
       <div className="w-full max-w-md">
         <ResetPasswordForm token={token} />
       </div>

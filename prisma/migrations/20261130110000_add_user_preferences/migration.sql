@@ -1,0 +1,3 @@
+ALTER TABLE "user"
+ADD COLUMN "theme" TEXT NOT NULL DEFAULT 'system',
+ADD COLUMN "locale" TEXT NOT NULL DEFAULT 'fr-FR';

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { VerifyEmailContent } from "@/components/auth";
+import { VerifyEmailContent } from "@/modules/auth/components/verify-email-content";
 
 export const metadata: Metadata = {
   title: "Vérification de l'email",
@@ -23,7 +23,7 @@ export default async function VerifyEmailPage({
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-4 w-full">
+    <div className="flex min-h-screen w-full items-center justify-center p-4">
       <div className="w-full max-w-md">
         <VerifyEmailContent token={token} />
       </div>

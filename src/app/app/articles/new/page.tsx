@@ -1,6 +1,7 @@
 import { HydrateClient } from "@/trpc/server";
-import { CreateArticle } from "@/components/article/create";
+import { CreateArticle } from "@/modules/articles/components/create-article";
 import { Header } from "@/components/navigation";
+import { env } from "@/env";
 
 export default async function NewArticlePage() {
   return (
@@ -14,7 +15,7 @@ export default async function NewArticlePage() {
             </h1>
             <p className="text-muted-foreground">Créez un nouvel article</p>
           </div>
-          <CreateArticle />
+          <CreateArticle storageEnabled={env.STORAGE_PROVIDER === "s3"} />
         </section>
       </main>
     </HydrateClient>

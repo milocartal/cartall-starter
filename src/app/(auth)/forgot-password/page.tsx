@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { ForgotPasswordForm } from "@/components/auth";
+import { ForgotPasswordForm } from "@/modules/auth/components/forgot-password-form";
 import { Footer } from "@/components/navigation/footer";
 import { getSession } from "@/auth";
 
@@ -17,7 +17,7 @@ export default async function ForgotPasswordPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col w-full">
+    <div className="flex min-h-screen w-full flex-col">
       <div className="flex flex-1 items-center justify-center p-4">
         <div className="w-full max-w-md">
           <ForgotPasswordForm />

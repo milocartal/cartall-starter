@@ -69,3 +69,5 @@ export const Header: React.FC<HeaderProps> = ({
     </header>
   );
 };
+
+export const AppHeader = Header;
